@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>簡譜目錄</title>
+<style>
+body{margin:0;background:#f3f1ec;color:#222;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:#263238;color:#fff;padding:18px 20px;display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:24px;flex:1}
+header button{font:inherit;font-size:14px;padding:6px 12px;border-radius:6px;border:1px solid #78909c;background:#37474f;color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 20px;max-width:900px;margin:0 auto}
+.seg{display:flex;border:1px solid #90a4ae;border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:16px;padding:8px 14px;border:0;background:#fff;cursor:pointer}
+.seg button.on{background:#37474f;color:#fff}
+#q{font:inherit;font-size:16px;padding:8px 12px;border:1px solid #90a4ae;border-radius:8px;flex:1;min-width:160px}
+main{max-width:900px;margin:0 auto;padding:0 20px 40px}
+h2{font-size:15px;color:#6d4c41;margin:22px 0 6px;border-bottom:1px solid #d7ccc8;padding-bottom:4px}
+.song{display:flex;align-items:center;gap:12px;background:#fff;border-radius:10px;padding:12px 16px;margin:8px 0;box-shadow:0 1px 3px #0001;text-decoration:none;color:inherit}
+.song:after{content:'›';font-size:28px;color:#90a4ae}.song .info{flex:1}
+.song .t{font-size:19px;font-weight:bold}.song .a{font-size:14px;color:#666;margin-top:2px}
+#lock{max-width:420px;margin:60px auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 2px 10px #0002}
+#lock h2{border:0;color:#263238;font-size:20px;margin:0 0 14px}
+#lock input[type=password]{font:inherit;font-size:18px;width:100%;box-sizing:border-box;padding:10px;border:1px solid #90a4ae;border-radius:8px}
+#lock label{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:15px}
+#lock button{font:inherit;font-size:17px;padding:10px 20px;border-radius:8px;border:0;background:#37474f;color:#fff;width:100%}
+#msg{color:#c62828;min-height:1.4em;margin-top:10px;font-size:14px}
+.empty{color:#888;padding:20px 0}
+</style></head><body>
+<header><h1>簡譜目錄</h1><button id="lockbtn" hidden>鎖定</button></header>
+<div id="lock" hidden>
+ <h2>請輸入密碼</h2>
+ <input type="password" id="pw" autocomplete="current-password" placeholder="密碼">
+ <label><input type="checkbox" id="rem" checked>記住這台裝置（下次不用再輸入）</label>
+ <button id="go">解鎖</button>
+ <div id="msg"></div>
+</div>
+<div id="app" hidden>
+ <div class="tools">
+  <div class="seg"><button data-k="title" class="on">依歌名筆畫</button><button data-k="artist">依歌手筆畫</button></div>
+  <input id="q" placeholder="搜尋歌名或歌手">
+ </div>
+ <main id="list"></main>
+</div>
+<script>const AD=new TextEncoder().encode('musescore');
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64e=u=>btoa(String.fromCharCode(...u));
+async function unwrapWithPassword(pw){
+ const r=await fetch('key.json',{cache:'no-store'});if(!r.ok)throw new Error('nokey');
+ const k=await r.json();if(!k.ct)throw new Error('nokey');
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(k.salt),iterations:k.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(k.iv)},kek,b64d(k.ct)));
+}
+function storedKey(){try{return localStorage.getItem('msk')||sessionStorage.getItem('msk')}catch(e){return null}}
+function storeKey(raw,remember){try{(remember?localStorage:sessionStorage).setItem('msk',b64e(raw))}catch(e){}}
+function forgetKey(){try{localStorage.removeItem('msk');sessionStorage.removeItem('msk')}catch(e){}}
+async function aesKey(){const s=storedKey();if(!s)return null;return crypto.subtle.importKey('raw',b64d(s),'AES-GCM',false,['decrypt'])}
+async function decryptUrl(url,key){
+ const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('fetch '+r.status);
+ const buf=new Uint8Array(await r.arrayBuffer());
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:AD},key,buf.slice(12));
+ return new TextDecoder().decode(pt);
+}
+</script>
+<script>
+const col=new Intl.Collator('zh-Hant-TW-u-co-stroke');let SONGS=[],key='title';
+function draw(){
+ const q=document.getElementById('q').value.trim(),s=key==='title'?'ts':'as';
+ const list=SONGS.filter(x=>!q||x.title.includes(q)||x.artist.includes(q)).sort((a,b)=>a[s]-b[s]||col.compare(a[key],b[key])||col.compare(a.title,b.title));
+ const main=document.getElementById('list');main.innerHTML='';
+ if(!list.length){main.innerHTML='<p class="empty">找不到符合的歌譜</p>';return}
+ let last=null;
+ for(const x of list){
+  if(x[s]!==last){last=x[s];const h=document.createElement('h2');h.textContent=last+' 畫';main.appendChild(h)}
+  const d=document.createElement('a');d.className='song';d.href='song.html?id='+encodeURIComponent(x.id);
+  d.innerHTML='<div class="info"><div class="t"></div><div class="a"></div></div>';
+  d.querySelector('.t').textContent=key==='title'?x.title:x.artist;d.querySelector('.a').textContent=key==='title'?x.artist:x.title;
+  main.appendChild(d);
+ }
+}
+async function open_(){
+ const k=await aesKey();if(!k)return false;
+ try{SONGS=JSON.parse(await decryptUrl('catalog.bin',k))}catch(e){forgetKey();return false}
+ document.getElementById('lock').hidden=true;document.getElementById('app').hidden=false;document.getElementById('lockbtn').hidden=false;
+ const nx=new URLSearchParams(location.search).get('next');if(nx&&/^song\.html\?id=[\w-]+$/.test(nx)){location.replace(nx);return true}
+ draw();return true;
+}
+document.getElementById('go').onclick=async()=>{
+ const m=document.getElementById('msg');m.textContent='解鎖中…';
+ try{const raw=await unwrapWithPassword(document.getElementById('pw').value);storeKey(raw,document.getElementById('rem').checked);m.textContent='';if(!await open_())m.textContent='無法開啟目錄'}
+ catch(e){m.textContent=e.message==='nokey'?'網站還沒有設定密碼':'密碼不正確'}
+};
+document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')document.getElementById('go').click()};
+document.getElementById('lockbtn').onclick=()=>{forgetKey();location.href='index.html'};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{key=b.dataset.k;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+document.getElementById('q').oninput=draw;
+open_().then(ok=>{if(!ok){document.getElementById('lock').hidden=false;document.getElementById('pw').focus()}});
+</script></body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>載入中…</title>
+<style>body{font-family:sans-serif;color:#555;text-align:center;padding-top:80px}</style></head><body><p id="m">載入歌譜中…</p>
+<script>const AD=new TextEncoder().encode('musescore');
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64e=u=>btoa(String.fromCharCode(...u));
+async function unwrapWithPassword(pw){
+ const r=await fetch('key.json',{cache:'no-store'});if(!r.ok)throw new Error('nokey');
+ const k=await r.json();if(!k.ct)throw new Error('nokey');
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(k.salt),iterations:k.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(k.iv)},kek,b64d(k.ct)));
+}
+function storedKey(){try{return localStorage.getItem('msk')||sessionStorage.getItem('msk')}catch(e){return null}}
+function storeKey(raw,remember){try{(remember?localStorage:sessionStorage).setItem('msk',b64e(raw))}catch(e){}}
+function forgetKey(){try{localStorage.removeItem('msk');sessionStorage.removeItem('msk')}catch(e){}}
+async function aesKey(){const s=storedKey();if(!s)return null;return crypto.subtle.importKey('raw',b64d(s),'AES-GCM',false,['decrypt'])}
+async function decryptUrl(url,key){
+ const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('fetch '+r.status);
+ const buf=new Uint8Array(await r.arrayBuffer());
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:AD},key,buf.slice(12));
+ return new TextDecoder().decode(pt);
+}
+</script>
+<script>
+(async()=>{
+ const id=new URLSearchParams(location.search).get('id')||'';
+ if(!/^[\w-]+$/.test(id)){location.replace('index.html');return}
+ const k=await aesKey();
+ if(!k){location.replace('index.html?next='+encodeURIComponent('song.html?id='+id));return}
+ try{const html=await decryptUrl('s/'+id+'.bin',k);document.open();document.write(html);document.close()}
+ catch(e){forgetKey();location.replace('index.html?next='+encodeURIComponent('song.html?id='+id))}
+})();
+</script></body></html>
