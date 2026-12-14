@@ -565,7 +565,7 @@ function buildEvents(){
  const k0=keys()[0]||'C';
  let sum=0,cnt=0;model.forEach(l=>l.forEach(w=>w.notes&&w.notes.forEach(n=>{if(/[1-7]/.test(n.d)){sum+=SCL[n.d-1]+12*[...n.o].reduce((s,c)=>s+(c==="'"?1:-1),0);cnt++}})));
  const avg=cnt?sum/cnt:7;
- const tonic=k=>{const i=KIDX[k]||0;return i+12*Math.round((71-avg-i)/12)+12*(typeof MELOCT!=='undefined'?MELOCT:0)};
+ const tonic=k=>{if(typeof TONIC!=='undefined'){const k0=((SONG.src||'').match(/K:([A-G][#b]?)/)||[])[1]||'C';return TONIC+(((KIDX[k]||0)-(KIDX[k0]||0))+18)%12-6}const i=KIDX[k]||0;return i+12*Math.round((71-avg-i)/12)+12*(typeof MELOCT!=='undefined'?MELOCT:0)};
  const ev=[];let key=k0,T=tonic(k0),cur=null,pend=null,pd=[];
  for(const line of model){
   for(const w of line){
@@ -829,7 +829,7 @@ async function loadSong(){
  document.getElementById('credit').textContent=S.credit||'';document.getElementById('foot').textContent=S.foot||'';
  document.getElementById('src').textContent='\n'+S.src+'\n';
  if(r.offline)document.getElementById('back').style.display='none';
- for(const k of ['ARR','PRE','PREADD','PREBASE','MELOCT'])if(S[k]!==undefined&&S[k]!==null)window[k]=S[k];
+ for(const k of ['ARR','PRE','PREADD','PREBASE','MELOCT','TONIC'])if(S[k]!==undefined&&S[k]!==null)window[k]=S[k];
  document.getElementById('loading').remove();
  const s=document.createElement('script');s.textContent=document.getElementById('app').textContent;document.body.appendChild(s);
 })();
