@@ -7,7 +7,7 @@
 | 檔案 | 內容 | 加密 |
 |---|---|---|
 | `index.html` | 目錄（輸入密碼、依歌名／歌手筆畫排序） | 否 |
-| `song.html` | 共用播放器：簡譜／五線譜顯示、移調、固定調、播放與伴奏、雙頁、列印、MusicXML、另存離線檔 | 否 |
+| `song.html` | 共用播放器：簡譜／五線譜顯示、移調、固定調、和弦圖（烏克麗麗／吉他）、播放與伴奏、雙頁、列印、MusicXML、另存離線檔 | 否 |
 | `lib/abcjs.js` | 五線譜與播放程式庫 abcjs 6.7.3 | 否 |
 | `setup.html` | 設定密碼（產生 `key.json`） | 否 |
 | `key.json` | 用密碼鎖住的主金鑰 | 由密碼保護 |
@@ -66,3 +66,7 @@ python3 tools/songtool.py put song.json --title 小幸運 --ts 3 --artist 田馥
 ```
 
 需要 `pip install cryptography`。
+
+## 和弦圖
+
+工具列「和弦圖」可選烏克麗麗（GCEA）或吉他（標準調音）。常見和弦用標準按法（吉他橫按和弦用 E 型／A 型），其他和弦由程式依組成音搜尋最順手的按法；烏克麗麗的轉位和弦用原和弦按法。設定存在 localStorage（`chordDiagram`），全部歌曲共用。

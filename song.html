@@ -10,13 +10,14 @@ h1{text-align:center;margin:0;font-size:30px}
 .meta{display:flex;justify-content:space-between;margin:12px 0 4px;font-size:15px}
 .line{display:flex;flex-wrap:wrap;row-gap:14px;align-items:flex-end;margin-top:16px;position:relative}
 .m{display:flex;flex-shrink:0;justify-content:space-between;align-items:flex-end;padding:0 0 0 7px;position:relative}
-.g{display:flex;position:relative}
+.g{display:flex;position:relative;align-items:flex-end}
 .g.tri:before{content:"3";position:absolute;top:24px;left:0;right:0;text-align:center;font:italic 12px serif}
 .n{display:flex;flex-direction:column;align-items:center;width:22px;position:relative}
 .ch{width:22px;height:22px;border:0;padding:0;background:transparent;font:bold 15px Arial,sans-serif;color:#c62828;overflow:visible;text-align:left;outline:0}
 .ch.has{width:60px;margin-right:-38px;position:relative;z-index:1}
 .ch:hover{background:#ffe0e0}.ch:focus{background:#fff3c4;width:64px;margin-right:-42px;position:relative;z-index:2}
 .slur{height:11px}
+.n .cd{display:block;align-self:flex-start;margin-left:2px;overflow:visible}
 .hi,.lo{height:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .hi i,.lo i{width:4px;height:4px;border-radius:50%;background:#111;display:block}
 .d{font:bold 21px Arial,sans-serif;line-height:22px;position:relative}
@@ -264,6 +265,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <button id="down">降半音</button><button id="up">升半音</button>
  <button id="fs-">字 −</button><span id="fsv">100%</span><button id="fs+">字 ＋</button>
  <button id="fix" onclick="setFix(!FIX)">首調</button>
+ <label>和弦圖 <select id="cdsel"><option value="off">關</option><option value="uke">烏克麗麗</option><option value="guitar">吉他</option></select></label>
  <button id="view">顯示：簡譜</button><button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
  <button id="tog">編輯音符／歌詞</button>
  <button id="save">另存檔案</button>
@@ -357,6 +359,7 @@ function render(){PDYN=[];HAIRS=[];HOPEN=null;
     const c=el('n');G.appendChild(c);n.el=c;if(PDYN.length){dynMark(c,L);}
     const i=document.createElement('input');i.className='ch'+(n.chord?' has':'');i.value=n.chord||'';
     i.onchange=()=>{n.chord=i.value.trim().replace(/[\[\]\s]/g,'');commit()};
+    if(n.chord&&CD!=='off'){const g=cdEl(n.chord);if(g)c.appendChild(g)}
     c.appendChild(i);c.appendChild(el('slur'));
     const hi=el('hi'),lo=el('lo');
     const v=nv(n.d,n.o,CK,n.acc);
@@ -456,6 +459,104 @@ const ACC={
   ['八分音符跳弓','和和和和和和和和'],['撥奏（低音＋和弦）','低-和-五-和-']]}
 };
 const IV={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],M7:[0,4,7,11],sus:[0,5,7],sus4:[0,5,7],sus2:[0,2,7],dim:[0,3,6],aug:[0,4,8],'6':[0,4,7,9],m6:[0,3,7,9],'9':[0,4,7,10,14],'7sus':[0,5,7,10],'7sus4':[0,5,7,10],add9:[0,4,7,14]};
+// 和弦指法：依和弦組成音自動搜尋最順手的按法（常見和弦用標準指法）
+const CD_TUNE={uke:[67,60,64,69],guitar:[40,45,50,55,59,64]};
+const CD_PC={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+const CD_Q={'':[0,4,7],M:[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],M7:[0,4,7,11],
+ sus:[0,5,7],sus4:[0,5,7],sus2:[0,2,7],dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],aug:[0,4,8],'+':[0,4,8],
+ '6':[0,4,7,9],m6:[0,3,7,9],'9':[0,4,7,10,2],add9:[0,4,7,2],madd9:[0,3,7,2],'7sus4':[0,5,7,10],'7sus':[0,5,7,10],
+ mM7:[0,3,7,11],'7b9':[0,4,7,10,1]};
+// 常見和弦的標準按法（弦序：低音弦→高音弦；-1 不彈）
+const CD_STD={
+ uke:{C:[0,0,0,3],D:[2,2,2,0],E:[1,4,0,2],F:[2,0,1,0],G:[0,2,3,2],A:[2,1,0,0],Bb:[3,2,1,1],B:[4,3,2,2],
+  Cm:[0,3,3,3],Dm:[2,2,1,0],Em:[0,4,3,2],Fm:[1,0,1,3],Gm:[0,2,3,1],Am:[2,0,0,0],Bm:[4,2,2,2],
+  C7:[0,0,0,1],D7:[2,2,2,3],E7:[1,2,0,2],F7:[2,3,1,0],G7:[0,2,1,2],A7:[0,1,0,0],B7:[2,3,2,2],
+  Am7:[0,0,0,0],Dm7:[2,2,1,3],Em7:[0,2,0,2],Cmaj7:[0,0,0,2],Fmaj7:[2,4,1,3],Gmaj7:[0,2,2,2]},
+ guitar:{C:[-1,3,2,0,1,0],D:[-1,-1,0,2,3,2],E:[0,2,2,1,0,0],F:[1,3,3,2,1,1],G:[3,2,0,0,0,3],A:[-1,0,2,2,2,0],
+  Am:[-1,0,2,2,1,0],Dm:[-1,-1,0,2,3,1],Em:[0,2,2,0,0,0],
+  C7:[-1,3,2,3,1,0],D7:[-1,-1,0,2,1,2],E7:[0,2,0,1,0,0],G7:[3,2,0,0,0,1],A7:[-1,0,2,0,2,0],B7:[-1,2,1,2,0,2],
+  Am7:[-1,0,2,0,1,0],Dm7:[-1,-1,0,2,1,1],Em7:[0,2,0,0,0,0],Cmaj7:[-1,3,2,0,0,0],Fmaj7:[-1,-1,3,2,1,0],
+  Dsus4:[-1,-1,0,2,3,3],Asus4:[-1,0,2,2,3,0],Esus4:[0,2,2,2,0,0]}
+};
+function cdParse(c){
+ const m=(c||'').match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);if(!m)return null;
+ const r=CD_PC[m[1]];if(r===undefined)return null;
+ let q=m[2];if(!(q in CD_Q)){if(/^m(?!aj)/.test(q))q='m';else if(/^maj/.test(q))q='maj7';else if(/sus4/.test(q))q='sus4';else q=''}
+ const iv=CD_Q[q],bass=m[3]!==undefined?CD_PC[m[3]]:r;
+ return{name:m[1]+m[2],root:r,q,pcs:iv.map(i=>(r+i)%12),fifth:iv.includes(7)?(r+7)%12:null,bass:bass===undefined?r:bass,slash:m[3]!==undefined};
+}
+const CD_CACHE={};
+function cdFind(chord,inst){
+ const key=inst+'|'+chord;if(key in CD_CACHE)return CD_CACHE[key];
+ const P=cdParse(chord);if(!P)return CD_CACHE[key]=null;
+ const T=CD_TUNE[inst],N=T.length,G=inst==='guitar';
+ const allowed=new Set(P.pcs);if(P.slash)allowed.add(P.bass);
+ const need=P.pcs.filter(p=>p!==P.fifth||P.pcs.length<=3&&N>4);
+ // 標準按法（沒有轉位或轉位剛好相符時）
+ const RN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],std=CD_STD[inst][RN[P.root]+P.q];
+ if(!G&&P.slash)return CD_CACHE[key]=cdFind(chord.split('/')[0],inst);   // 烏克麗麗沒有低音弦：轉位和弦用原和弦按法
+ if(std&&(!P.slash||(G&&cdLowPc(std,T)===P.bass))){return CD_CACHE[key]=std}
+ if(G&&!P.slash){const E={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],m7:[0,2,0,0,0,0]},A={'':[-1,0,2,2,2,0],m:[-1,0,2,2,1,0],'7':[-1,0,2,0,2,0],m7:[-1,0,2,0,1,0],maj7:[-1,0,2,1,2,0]};
+  const fe=(P.root-4+12)%12||12,fa=(P.root-9+12)%12||12,cand=[];
+  if(E[P.q])cand.push([fe,E[P.q].map(x=>x<0?-1:x+fe)]);if(A[P.q])cand.push([fa,A[P.q].map(x=>x<0?-1:x+fa)]);
+  cand.sort((x,y)=>x[0]-y[0]);if(cand.length&&cand[0][0]<=9)return CD_CACHE[key]=cand[0][1]}
+ let best=null,bc=1e9;
+ for(let s=0;s<=10;s++){
+  const opts=T.map((t,i)=>{const o=[0];for(let f=Math.max(1,s);f<=s+3;f++)o.push(f);if(G&&i<2)o.push(-1);return o});
+  const cur=new Array(N);
+  (function rec(i){
+   if(i===N){const c=cdCost(cur,T,P,need,allowed,G);if(c<bc){bc=c;best=cur.slice()}return}
+   for(const f of opts[i]){
+    if(f===-1&&i>0&&cur[i-1]!==-1)continue;      // 只能從低音弦開始不彈
+    if(f>=0&&!allowed.has((T[i]+f)%12))continue;
+    cur[i]=f;rec(i+1)}
+  })(0);
+ }
+ return CD_CACHE[key]=best;
+}
+function cdLowPc(sh,T){for(let i=0;i<sh.length;i++)if(sh[i]>=0)return (T[i]+sh[i])%12;return -1}
+function cdCost(sh,T,P,need,allowed,G){
+ const snd=[],fr=[];let mutes=0;
+ sh.forEach((f,i)=>{if(f<0){mutes++;return}snd.push((T[i]+f)%12);if(f>0)fr.push(f)});
+ if(G&&snd.length<4)return 1e9;
+ const have=new Set(snd);for(const p of need)if(!have.has(p))return 1e9;
+ if(G&&cdLowPc(sh,T)!==P.bass)return 1e9;
+ let cost=mutes*1.2;
+ if(fr.length){
+  const lo=Math.min(...fr),hi=Math.max(...fr);if(hi-lo>3)return 1e9;
+  const atLo=sh.map((f,i)=>f===lo?i:-1).filter(i=>i>=0);
+  let fingers=fr.length,barre=false;
+  if(atLo.length>1){// 橫按：最低格之間不能有空弦
+   const a=atLo[0],b=atLo[atLo.length-1];let ok=true;for(let i=a;i<=b;i++)if(sh[i]===0||sh[i]<0)ok=false;
+   if(ok){fingers=fr.length-atLo.length+1;barre=true}}
+  if(fingers>4)return 1e9;
+  cost+=lo*1.6+fr.length*0.6+(hi-lo)*1.0+(hi-lo>=3?1.5:0)+(barre?1.5:0);
+ }
+ if(P.fifth!==null&&!have.has(P.fifth))cost+=1.5;
+ if(!have.has(P.root))cost+=3;
+ return cost;
+}
+// 畫和弦圖（SVG）
+function cdSVG(sh,inst){
+ const N=sh.length,dx=inst==='guitar'?7:8.5,dy=8.5,FR=4,fr=sh.filter(f=>f>0),hi=fr.length?Math.max(...fr):0,lo=fr.length?Math.min(...fr):0;
+ const base=hi<=FR?1:lo;const L=base>1?11:4,top=9,W=L+dx*(N-1)+5,H=top+dy*FR+3;
+ let s=`<svg class="cd" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+ for(let i=0;i<N;i++)s+=`<line x1="${L+i*dx}" y1="${top}" x2="${L+i*dx}" y2="${top+dy*FR}" stroke="#333" stroke-width=".7"/>`;
+ for(let j=0;j<=FR;j++)s+=`<line x1="${L}" y1="${top+j*dy}" x2="${L+dx*(N-1)}" y2="${top+j*dy}" stroke="#333" stroke-width="${j===0&&base===1?2.2:.7}"/>`;
+ if(base>1)s+=`<text x="${L-3}" y="${top+dy*.8}" font-size="8" text-anchor="end" font-family="Arial">${base}</text>`;
+ // 橫按
+ const atLo=sh.map((f,i)=>f===lo&&lo>0?i:-1).filter(i=>i>=0);
+ if(atLo.length>1){const a=atLo[0],b=atLo[atLo.length-1];let ok=true;for(let i=a;i<=b;i++)if(sh[i]<=0)ok=false;
+  if(ok)s+=`<rect x="${L+a*dx-2.3}" y="${top+(lo-base+.5)*dy-2.3}" width="${(b-a)*dx+4.6}" height="5.4" rx="2.7" fill="#111"/>`}
+ sh.forEach((f,i)=>{const x=L+i*dx;
+  if(f<0)s+=`<text x="${x}" y="${top-2}" font-size="7" text-anchor="middle" font-family="Arial">×</text>`;
+  else if(f===0)s+=`<circle cx="${x}" cy="${top-4}" r="1.9" fill="none" stroke="#111" stroke-width=".8"/>`;
+  else s+=`<circle cx="${x}" cy="${top+(f-base+.5)*dy}" r="2.9" fill="#111"/>`});
+ return s+'</svg>';
+}
+
+let CD='off';try{CD=localStorage.getItem('chordDiagram')||'off'}catch(e){}
+function cdEl(c){const sh=cdFind(c,CD);if(!sh)return null;const t=document.createElement('template');t.innerHTML=cdSVG(sh,CD);const v=t.content.firstChild;v.style.marginRight=(20-(+v.getAttribute('width')))+'px';return v}
 function chordInfo(c){
  const m=(c||'').match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);if(!m)return null;
  const r=KIDX[m[1]];if(r===undefined)return null;
@@ -776,6 +877,7 @@ let tx=null;paper.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{pa
 paper.addEventListener('touchend',e=>{if(!TWO||tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)goPage(PAGE+(dx<0?1:-1))});
 addEventListener('keydown',e=>{if(!TWO||e.target.closest('input,textarea,[contenteditable]'))return;if(e.key==='ArrowRight'||e.key==='PageDown')goPage(PAGE+1);if(e.key==='ArrowLeft'||e.key==='PageUp')goPage(PAGE-1)});
 addEventListener('resize',()=>{applyScale();render();if(TWO)goPage(PAGE)});
+{const cs=document.getElementById('cdsel');cs.value=CD;cs.onchange=()=>{CD=cs.value;try{localStorage.setItem('chordDiagram',CD)}catch(e){}render()}}
 function _bp(){if(PRINTING)return;PRINTING=true;document.body.classList.remove('twopage');paper.style.height='';paper.style.zoom='';paper.style.width=PW+'px';render()}
 addEventListener('beforeprint',_bp);
 function _ap(){if(!PRINTING)return;PRINTING=false;document.body.classList.toggle('twopage',TWO);applyScale();render()}
