@@ -36,10 +36,43 @@ h1{text-align:center;margin:0;font-size:30px}
 .ts{display:flex;flex-direction:column;font:bold 13px/13px Arial;margin:0 4px 36px 0;text-align:center}
 .ks{flex:none;align-self:flex-end;margin:0 6px 34px 0;font:bold 14px Arial;border:1px solid #1565c0;color:#1565c0;padding:1px 5px;border-radius:3px;white-space:nowrap}
 .arc{position:absolute;border-top:1.6px solid #111;border-radius:50%;height:12px;pointer-events:none}
+#score{--tab-h:0px}
+body.show-gtab:not(.show-utab) #score{--tab-h:66px}
+body.show-utab:not(.show-gtab) #score{--tab-h:46px}
+body.show-gtab.show-utab #score{--tab-h:112px}
+.bl{margin-bottom:calc(31px + var(--tab-h))}
+.rep{margin-bottom:calc(33px + var(--tab-h))}
+.ts{margin-bottom:calc(36px + var(--tab-h))}
+.ks{margin-bottom:calc(34px + var(--tab-h))}
+body:not(.show-jp) .hi,body:not(.show-jp) .d,body:not(.show-jp) .lo,body:not(.show-jp) .slur,body:not(.show-jp) .arc{display:none!important}
+body:not(.show-jp) .bl{background:transparent!important;border-color:transparent!important}
+body:not(.show-jp) .rep{opacity:0}
+.vgrp{display:inline-flex;align-items:center;gap:0;border:1px solid #78909c;border-radius:5px;overflow:hidden;background:#37474f}
+.vgrp>span{padding:0 7px;font-size:13px;color:#cfd8dc;white-space:nowrap}
+.vgrp button{background:#37474f;color:#cfd8dc;border:0;border-left:1px solid #546e7a;padding:4px 9px;font-size:13px;transition:background .12s,color .12s}
+.vgrp button:hover{background:#455a64;color:#fff}
+.vgrp button.on{background:#eceff1;color:#263238;font-weight:bold}
+.tbg{position:absolute;left:0;right:0;pointer-events:none;z-index:0}
+.tbg i{position:absolute;left:0;right:0;border-top:1px solid #888;display:block}
+.tbg .tbl{position:absolute;right:0;top:4px;bottom:4px;width:1.5px;background:#222}
+.tbg .tbl.dbl{width:5px;background:none;border-left:1.5px solid #222;border-right:1.5px solid #222;box-sizing:border-box}
+.tbg .tbl.l{right:auto;left:0}
+.tbg .trep{position:absolute;font:bold 16px/1 Arial;color:#222;top:50%;transform:translateY(-50%)}
+.tbg .trep.l{left:4px}.tbg .trep.r{right:5px}
+.tbg .tlbl{position:absolute;left:2px;top:3px;bottom:3px;width:15px;background:#fffd;display:flex;flex-direction:column;align-items:center;justify-content:space-around;font:bold 8.5px/1 Arial,sans-serif;color:#37474f;border-right:1.5px solid #455a64;padding:1px 0;box-sizing:border-box}
+.tbg.utbg .tlbl{color:#2e7d32;border-right-color:#2e7d32}
+.m.tfirst{padding-left:21px}
+.gt,.ut{width:100%;position:relative;z-index:1;flex:none}
+.gt{height:58px;margin-top:8px}
+.ut{height:38px;margin-top:8px}
+.tf{position:absolute;left:50%;transform:translate(-50%,-50%);background:#fff;padding:0 2px;font:bold 12.5px/11px Arial,sans-serif;color:#111;border-radius:2px;white-space:nowrap}
+.tf.tie{color:#666;font-weight:normal;font-size:11.5px}
+.tf.gr{left:18%;font-size:9.5px;font-weight:normal;color:#555;padding:0 1px}
+.n.playing .tf{background:#fff3c4;color:#d32f2f;font-size:13.5px}
 .foot{margin-top:22px;font-size:14px;color:#444}
 #edit{width:1000px;margin:0 auto 30px;display:none;max-width:96vw}
 #edit textarea{width:100%;height:300px;font:14px/1.7 monospace;box-sizing:border-box}
-@media print{#bar,#edit{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;width:1000px!important;zoom:.7}.ch:hover,.ch:focus{background:transparent}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.staffview) #staffwrap{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.staffview #staff,body.staffview #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
+@media print{#bar,#edit{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;width:1000px!important;zoom:.7}.ch:hover,.ch:focus{background:transparent}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.show-staff) #staffwrap{display:none!important}body:not(.show-score) #score{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.show-staff #staff,body.show-staff #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
 /* Some basic CSS to make the Audio controls in abcjs presentable. */
 
 .abcjs-inline-audio {
@@ -228,8 +261,9 @@ h1{text-align:center;margin:0;font-size:30px}
 	display: none;
 }
 
-body:not(.staffview) #staffwrap{position:absolute;left:-20000px;top:0;width:1000px}
-body.staffview #score{display:none}
+body:not(.show-staff) #staffwrap{position:absolute;left:-20000px;top:0;width:1000px}
+body:not(.show-score) #score{display:none}
+body.show-staff.show-score #staffwrap{margin-bottom:18px;padding-bottom:14px;border-bottom:1.5px dashed #ccc}
 #staff{margin-top:10px}
 #staff .hl{fill:#e53935}
 #audio{max-width:1000px;margin:10px auto 0;padding:0 10px}
@@ -266,7 +300,10 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <button id="fs-">字 −</button><span id="fsv">100%</span><button id="fs+">字 ＋</button>
  <button id="fix" onclick="setFix(!FIX)">首調</button>
  <label>和弦圖 <select id="cdsel"><option value="off">關</option><option value="uke">烏克麗麗</option><option value="guitar">吉他</option></select></label>
- <button id="view">顯示：簡譜</button><button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
+ <span class="vgrp" id="views"><span>顯示</span><button type="button" data-v="jp" class="on">簡譜</button><button type="button" data-v="staff">五線譜</button><button type="button" data-v="gtab">吉他六線</button><button type="button" data-v="utab">烏克四線</button></span>
+ <label id="goctw" style="display:none">吉他八度 <select id="goct"><option value="auto">自動</option><option value="-12">低八度</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
+ <label id="uoctw" style="display:none">烏克八度 <select id="uoct"><option value="auto">自動</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
+ <button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
  <button id="tog">編輯音符／歌詞</button>
  <button id="save">另存檔案</button>
  <button id="prt">列印／存 PDF</button>
@@ -279,8 +316,8 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
 <div id="paper">
  <h1 contenteditable id="ttl"></h1>
  <div class="meta"><span><span id="key"></span><span id="fixinfo"></span></span><span contenteditable id="credit"></span></div>
- <div id="score"></div>
  <div id="staffwrap"><div id="staff"></div></div>
+ <div id="score"></div>
  <div class="foot" contenteditable id="foot"></div>
 </div>
 <div id="edit">
@@ -328,7 +365,7 @@ function drawHairs(){
  for(const h of HAIRS){
   const La=h.a.closest('.line'),Lb=h.b.closest('.line');if(!La||!Lb)continue;
   const seg=(L,x0,x1)=>{const R=L.getBoundingClientRect(),z=R.width/L.offsetWidth||1;
-   const y=(h.a.querySelector('.ly').getBoundingClientRect().bottom-R.top)/z+4;
+   const y=(h.a.getBoundingClientRect().bottom-R.top)/z+4;
    const sh=(x0===A.left&&h.a.querySelector('.dy'))?h.a.querySelector('.dy').getBoundingClientRect().width/z+6:0;const a=(x0-R.left)/z+sh,b=(x1-R.left)/z,w=Math.max(10,b-a);
    const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','hair');sv.setAttribute('width',w);sv.setAttribute('height',14);sv.style.left=a+'px';sv.style.top=y+'px';
    const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',h.t==='<'?`M${w},1 L0,7 L${w},13`:`M0,1 L${w},7 L0,13`);p.setAttribute('fill','none');p.setAttribute('stroke','#333');p.setAttribute('stroke-width','1.3');sv.appendChild(p);L.appendChild(sv)};
@@ -336,20 +373,39 @@ function drawHairs(){
   if(La===Lb)seg(La,A.left,Bb.right);else{seg(La,A.left,La.getBoundingClientRect().right-4);seg(Lb,Lb.getBoundingClientRect().left+4,Bb.right)}
  }
 }
+function addTabBg(M,isUke,btm,isFirst,lRep,rRep,bType){
+ const bg=el('tbg'+(isUke?' utbg':''));bg.style.bottom=btm+'px';bg.style.height=(isUke?38:58)+'px';
+ const n=isUke?4:6;for(let s=0;s<n;s++){const ln=document.createElement('i');ln.style.top=(4+s*10)+'px';bg.appendChild(ln)}
+ if(isFirst){const lb=document.createElement('span');lb.className='tlbl';lb.title=isUke?'烏克麗麗四線譜':'吉他六線譜';
+  for(const ch of(isUke?['U','K','E']:['T','A','B'])){const sp=document.createElement('span');sp.textContent=ch;lb.appendChild(sp)}bg.appendChild(lb)}
+ if(lRep){const bl=document.createElement('span');bl.className='tbl l';bg.appendChild(bl);const rp=document.createElement('span');rp.className='trep l';rp.textContent=':';bg.appendChild(rp)}
+ if(rRep){const rp=document.createElement('span');rp.className='trep r';rp.textContent=':';bg.appendChild(rp)}
+ if(bType){const bl=document.createElement('span');bl.className='tbl'+(bType==='||'?' dbl':'');bg.appendChild(bl)}
+ M.appendChild(bg);
+}
+function mkTabCell(c,cls,info){
+ const box=el(cls);
+ if(info){
+  if(info.gf!==undefined){const gs=document.createElement('span');gs.className='tf gr';gs.style.top=(4+info.gs*10)+'px';gs.textContent=info.gf;box.appendChild(gs)}
+  const f=document.createElement('span');f.className='tf'+(info.tie?' tie':'');f.style.top=(4+info.str*10)+'px';f.textContent=info.tie?'('+info.fret+')':info.fret;box.appendChild(f);
+ }
+ c.appendChild(box);
+}
 function render(){PDYN=[];HAIRS=[];HOPEN=null;
- model=parse(src);const score=$('#score');score.innerHTML='';$('#fixinfo').textContent=FIX?'（固定調：以 C 為 1 顯示）':'';$('#fix').textContent=FIX?'簡譜：固定調':'簡譜：首調';let CK=keys()[0]||'C';
+ model=parse(src);if(VIEWS.gtab||VIEWS.utab)computeTabMap();
+ const score=$('#score');score.innerHTML='';$('#fixinfo').textContent=FIX?'（固定調：以 C 為 1 顯示）':'';$('#fix').textContent=FIX?'簡譜：固定調':'簡譜：首調';let CK=keys()[0]||'C';
  const ks=keys();$('#key').textContent='1='+(ks[0]||'C')+'　4/4';
  $('#keysel').value=ks[0];$('#keyinfo').textContent=ks.length>1?'後段 1='+ks.slice(1).join('、'):'';
  let first=true;
  for(const line of model){
-  const L=el('line');score.appendChild(L);let M=el('m'),cnt=0;const slurs=[];let open=null;
-  const flush=()=>{if(M.children.length){M.style.flexGrow=Math.max(cnt,3);L.appendChild(M);M=el('m');cnt=0}};
+  const L=el('line');score.appendChild(L);let M=el('m'),cnt=0,mFirst=true,lRep=false,rRep=false,bType='';const slurs=[];let open=null;
+  const flush=()=>{if(M.children.length){if(VIEWS.gtab||VIEWS.utab){if(mFirst)M.classList.add('tfirst');if(VIEWS.gtab)addTabBg(M,false,VIEWS.utab?46:0,mFirst,lRep,rRep,bType);if(VIEWS.utab)addTabBg(M,true,0,mFirst,lRep,rRep,bType);mFirst=false}M.style.flexGrow=Math.max(cnt,3);L.appendChild(M);M=el('m');cnt=0;lRep=false;rRep=false;bType=''}};
   for(const w of line){
    if(w.dyn){PDYN.push(w.dyn);continue}
    if(w.bar){
-    if(w.bar==='|:'){flush();M.appendChild(el('bl'));M.appendChild(el('rep',':'));continue}
-    if(w.bar===':|')M.appendChild(el('rep',':'));
-    M.appendChild(el('bl'+(w.bar==='||'?' dbl':'')));flush();
+    if(w.bar==='|:'){flush();lRep=true;M.appendChild(el('bl'));M.appendChild(el('rep',':'));continue}
+    if(w.bar===':|'){rRep=true;M.appendChild(el('rep',':'))}
+    bType=w.bar==='||'?'||':'|';M.appendChild(el('bl'+(w.bar==='||'?' dbl':'')));flush();
     continue}
    if(w.key){CK=w.key;if(first){first=false;continue}M.appendChild(el('ks',FIX?'轉 '+w.key+' 調':'1='+w.key));continue}
    if(w.time){const t=el('ts');const [a,b]=w.time.split('/');t.appendChild(el('',a));t.appendChild(el('',b));M.appendChild(t);continue}
@@ -375,17 +431,21 @@ function render(){PDYN=[];HAIRS=[];HOPEN=null;
     const ly=el('ly');const mm=(n.ly||'').match(/^(\d\.)(.*)$/);
     if(mm){const s=document.createElement('s');s.textContent=mm[1];ly.appendChild(s);ly.appendChild(document.createTextNode(mm[2]))}else ly.textContent=n.ly||'';
     c.appendChild(ly);
+    if(VIEWS.gtab)mkTabCell(c,'gt',n._tab&&n._tab.g);
+    if(VIEWS.utab)mkTabCell(c,'ut',n._tab&&n._tab.u);
     if(n.open)open=c; if(n.close&&open){slurs.push([open,c]);open=null}
    }
   }
   flush();
   if(S>1.01&&!PRINTING){const sp=el('sp');sp.style.flexGrow=999;L.appendChild(sp)}
-  const R=L.getBoundingClientRect(),z=R.width/L.offsetWidth||1;
-  for(const [a,b] of slurs){
-   const A=a.querySelector('.d').getBoundingClientRect(),B=b.querySelector('.d').getBoundingClientRect();
-   const ax=(A.left+A.width/2-R.left)/z,bx=(B.left+B.width/2-R.left)/z,ay=(a.querySelector('.slur').getBoundingClientRect().top-R.top)/z+2,by=(b.querySelector('.slur').getBoundingClientRect().top-R.top)/z+2;
-   const arc=(x,w,y)=>{const s=el('arc');s.style.left=(x-2)+'px';s.style.width=(w+4)+'px';s.style.top=y+'px';L.appendChild(s)};
-   if(Math.abs(ay-by)<5)arc(ax,bx-ax,ay);else{arc(ax,L.offsetWidth-ax,ay);arc(0,bx,by)}
+  if(VIEWS.jp){
+   const R=L.getBoundingClientRect(),z=R.width/L.offsetWidth||1;
+   for(const [a,b] of slurs){
+    const A=a.querySelector('.d').getBoundingClientRect(),B=b.querySelector('.d').getBoundingClientRect();
+    const ax=(A.left+A.width/2-R.left)/z,bx=(B.left+B.width/2-R.left)/z,ay=(a.querySelector('.slur').getBoundingClientRect().top-R.top)/z+2,by=(b.querySelector('.slur').getBoundingClientRect().top-R.top)/z+2;
+    const arc=(x,w,y)=>{const s=el('arc');s.style.left=(x-2)+'px';s.style.width=(w+4)+'px';s.style.top=y+'px';L.appendChild(s)};
+    if(Math.abs(ay-by)<5)arc(ax,bx-ax,ay);else{arc(ax,L.offsetWidth-ax,ay);arc(0,bx,by)}
+   }
   }
  }
 }
@@ -679,10 +739,10 @@ function buildEvents(){
     if(n.d==='-'){
      if(!cur)continue;
      const xd=(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1);
-     if(n.chord||pd.length){const e={...cur,dur:xd,chord:n.chord||null,ly:null,tieStop:true,tieStart:false,slurStart:false,slurStop:false,grace:null,ws:false,tri:false,el:n.el,dyn:pd.length?pd:null};pd=[];cur.tieStart=true;ev.push(e);cur=e}
+     if(n.chord||pd.length){const e={...cur,dur:xd,chord:n.chord||null,ly:null,tieStop:true,tieStart:false,slurStart:false,slurStop:false,grace:null,ws:false,tri:false,el:n.el,srcN:cur.srcN,dyn:pd.length?pd:null};pd=[];cur.tieStart=true;ev.push(e);cur=e}
      else cur.dur+=xd;
     }else{
-     const e={t:n.d==='0'?'r':'n',dur:(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1),chord:n.chord||null,ly:n.ly||null,tri:!!w.tri,ws:first,el:n.el,dyn:pd.length?pd:null};pd=[];
+     const e={t:n.d==='0'?'r':'n',dur:(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1),chord:n.chord||null,ly:n.ly||null,tri:!!w.tri,ws:first,el:n.el,srcN:n,dyn:pd.length?pd:null};pd=[];
      if(e.t==='n')Object.assign(e,pitchOf(+n.d,n.o,key,T,n.acc));
      if(n.grace)e.grace=pitchOf(+n.grace[0],n.grace.slice(1),key,T);
      ev.push(e);cur=e;first=false;
@@ -700,6 +760,70 @@ function buildEvents(){
   ev.push({t:'nl'});
  }
  return{ev,k0};
+}
+const G_STR=[64,59,55,50,45,40],U_STR=[69,64,60,67];
+function clampTabMidi(m,lo,hi){while(m<lo)m+=12;while(m>hi)m-=12;return m}
+function solveFretSeq(items,strings,maxFret,shift,inst){
+ if(!items.length)return[];
+ const lo=Math.min(...strings),hi=Math.max(...strings)+maxFret,N=strings.length;
+ const cands=items.map(it=>{
+  const tm=clampTabMidi(it.midi+shift,lo,hi),sh=it.chord?cdFind(it.chord,inst):null,arr=[];
+  for(let s=0;s<N;s++){const f=tm-strings[s];if(f>=0&&f<=maxFret){
+   let c=f===0?0.15:f<=5?0.35+f*0.22:f<=9?1.45+(f-5)*0.45:3.25+(f-9)*0.75;
+   if(inst==='uke'&&s===3&&f>0)c+=0.28;
+   if(sh&&sh[N-1-s]===f)c-=0.95;
+   arr.push({str:s,fret:f,midi:tm,cost:c})}}
+  return arr.length?arr:[{str:0,fret:0,midi:strings[0],cost:50}];
+ });
+ const dp=cands.map(cs=>cs.map(()=>1e9)),prv=cands.map(cs=>cs.map(()=>0));
+ cands[0].forEach((c,j)=>dp[0][j]=c.cost);
+ for(let i=1;i<items.length;i++){
+  const tied=items[i].tie&&cands[i][0].midi===cands[i-1][0].midi;
+  for(let j=0;j<cands[i].length;j++){
+   const cur=cands[i][j];
+   for(let p=0;p<cands[i-1].length;p++){
+    const pr=cands[i-1][p];let tc;
+    if(tied)tc=(cur.str===pr.str&&cur.fret===pr.fret)?-5:80;
+    else if(cur.fret===0||pr.fret===0)tc=Math.abs(cur.str-pr.str)*0.24;
+    else{const df=Math.abs(cur.fret-pr.fret);tc=df*0.82+Math.abs(cur.str-pr.str)*0.3+(df>4?1.8:0)}
+    const v=dp[i-1][p]+tc+cur.cost;
+    if(v<dp[i][j]){dp[i][j]=v;prv[i][j]=p}
+   }
+  }
+ }
+ let bj=0;for(let j=1;j<cands[items.length-1].length;j++)if(dp[items.length-1][j]<dp[items.length-1][bj])bj=j;
+ const out=new Array(items.length);
+ for(let i=items.length-1;i>=0;i--){
+  const c=cands[i][bj],it=items[i],res={str:c.str,fret:c.fret,midi:c.midi,tie:!!it.tie};
+  if(it.gmidi!==null){
+   const gm=clampTabMidi(it.gmidi+shift,lo,hi);let bestG=null,bgc=1e9;
+   for(let s=0;s<N;s++){const f=gm-strings[s];if(f>=0&&f<=maxFret){
+    const gc=Math.abs(s-c.str)*1.2+(f>0&&c.fret>0?Math.abs(f-c.fret)*0.7:f*0.25);
+    if(gc<bgc){bgc=gc;bestG={gs:s,gf:f}}}}
+   if(bestG&&(bestG.gs!==c.str||bestG.gf!==c.fret))Object.assign(res,bestG);
+  }
+  out[i]=res;bj=prv[i][bj];
+ }
+ return out;
+}
+function computeTabMap(){
+ if(!model)return;
+ model.forEach(l=>l.forEach(w=>w.notes&&w.notes.forEach(n=>{n._tab=null})));
+ const {ev}=buildEvents(),items=[];let curChord=null,seen=new Set();
+ for(const e of ev){
+  if(e.chord)curChord=e.chord;
+  if(e.t==='n'&&e.srcN&&!seen.has(e.srcN)){
+   seen.add(e.srcN);
+   items.push({n:e.srcN,midi:e.midi,gmidi:e.grace?e.grace.midi:null,chord:curChord,tie:!!e.tieStop});
+  }
+ }
+ if(!items.length)return;
+ const ms=items.map(x=>x.midi),minM=Math.min(...ms),maxM=Math.max(...ms),avgM=ms.reduce((a,b)=>a+b,0)/ms.length;
+ const gShift=GOCT!=='auto'?+GOCT:(minM-12>=40&&avgM>=61?-12:minM<40?12:0);
+ const uShift=UOCT!=='auto'?+UOCT:(minM<60&&(maxM+12<=84||avgM<65)?12:0);
+ const gRes=solveFretSeq(items,G_STR,19,gShift,'guitar');
+ const uRes=solveFretSeq(items,U_STR,15,uShift,'uke');
+ items.forEach((it,idx)=>{it.n._tab={g:gRes[idx],u:uRes[idx]}});
 }
 function abcAcc(p,st){if(!st)return '';const k=p.step+p.oct,want=p.alter,cur=k in st.m?st.m[k]:(st.ks[p.step]||0);if(want===cur)return '';st.m[k]=want;return ({'-2':'__','-1':'_','0':'=','1':'^','2':'^^'})[want]||''}
 function keyAlters(k){const o={};for(let d=1;d<=7;d++){const p=pitchOf(d,'',k,60+(KIDX[k]||0));o[p.step]=p.alter}return o}
@@ -773,7 +897,7 @@ let ABCMAP=[];var DYNTXT={cresc:'cresc.',dim:'dim.',rit:'rit.',rall:'rall.','a t
 const cursor={onStart(){},onFinished(){document.querySelectorAll('#staff .hl,.n.playing').forEach(x=>x.classList.remove('hl','playing'))},
  onEvent(ev){document.querySelectorAll('#staff .hl,.n.playing').forEach(x=>x.classList.remove('hl','playing'));(ev.elements||[]).forEach(s=>s.forEach(x=>x.classList.add('hl')));
   let tgt=null;for(const sc of ev.startCharArray||[ev.startChar]){const r=ABCMAP.find(m=>sc>=m.a&&sc<m.b);if(r&&r.el){r.el.classList.add('playing');tgt=tgt||r.el}}
-  if(VIEW==='staff'){const e0=(ev.elements||[])[0];tgt=e0&&e0[0]}
+  if(!VIEWS.jp&&!VIEWS.gtab&&!VIEWS.utab&&VIEWS.staff){const e0=(ev.elements||[])[0];tgt=e0&&e0[0]}
   if(tgt&&AO.scroll!==false)follow(tgt)}};
 function follow(el){
  if(TWO){const pr=paper.getBoundingClientRect(),r=el.getBoundingClientRect(),z=ZCUR||1,sp=paper.clientWidth+GAP;
@@ -803,7 +927,51 @@ function harmonyXML(c){
  if(m[4])s+=`<bass><bass-step>${m[4]}</bass-step>${m[5]==='#'?'<bass-alter>1</bass-alter>':m[5]==='b'?'<bass-alter>-1</bass-alter>':''}</bass>`;
  return s+'</harmony>';
 }
+function midiPitchXML(midi,flat){
+ const oct=Math.floor(midi/12)-1,pc=((midi%12)+12)%12;
+ const tb=flat?[['C',0],['D',-1],['D',0],['E',-1],['E',0],['F',0],['G',-1],['G',0],['A',-1],['A',0],['B',-1],['B',0]]:[['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]];
+ const [st,al]=tb[pc];return `<pitch><step>${st}</step>${al?`<alter>${al}</alter>`:''}<octave>${oct}</octave></pitch>`;
+}
+function buildTabPartXML(ev,k0,TYPES,isUke){
+ const flat=FLATKEYS.has(k0);
+ const tun=isUke?[['G',4],['C',4],['E',4],['A',4]]:[['E',2],['A',2],['D',3],['G',3],['B',3],['E',4]];
+ const txml=`<clef><sign>TAB</sign><line>5</line></clef><staff-details><staff-lines>${tun.length}</staff-lines>`+tun.map((t,i)=>`<staff-tuning line="${i+1}"><tuning-step>${t[0]}</tuning-step><tuning-octave>${t[1]}</tuning-octave></staff-tuning>`).join('')+'</staff-details>';
+ const ms=[];let m={notes:'',len:0,attrs:`<key><fifths>${FIFTHS[k0]||0}</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>`+txml,left:'',right:'',sys:false},beats=4,newsys=false,triN=0;
+ const close=()=>{if(m.notes||m.attrs)ms.push(m);m={notes:'',len:0,attrs:'',left:'',right:'',sys:newsys};newsys=false};
+ for(const e of ev){
+  if(e.t==='nl'){newsys=true;continue}
+  if(e.t==='bar'){
+   if(e.v==='|:'){if(m.notes)close();m.left='<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>';continue}
+   if(e.v===':|')m.right='<barline location="right"><bar-style>light-heavy</bar-style><repeat direction="backward"/></barline>';
+   if(e.v==='||')m.right='<barline location="right"><bar-style>light-light</bar-style></barline>';
+   close();continue}
+  if(e.t==='key'){m.attrs+=`<key><fifths>${FIFTHS[e.v]||0}</fifths></key>`;continue}
+  if(e.t==='time'){const [a,b]=e.v.split('/');beats=+a;m.attrs+=`<time><beats>${a}</beats><beat-type>${b}</beat-type></time>`;continue}
+  if(newsys&&!m.notes){m.sys=true;newsys=false}
+  const dur=e.tri?e.dur*2:e.dur*3,[type,dot]=e.tri?['eighth',0]:(TYPES[e.dur]||['quarter',0]);
+  m.len+=dur;
+  const tb=e.srcN&&e.srcN._tab?(isUke?e.srcN._tab.u:e.srcN._tab.g):null;
+  let s='<note>'+(e.t==='r'||!tb?'<rest/>':midiPitchXML(tb.midi,flat))+`<duration>${dur}</duration>`;
+  if(e.tieStop&&tb)s+='<tie type="stop"/>';if(e.tieStart&&tb)s+='<tie type="start"/>';
+  s+=`<type>${type}</type>`+(dot?'<dot/>':'');
+  if(e.tri)s+='<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>';
+  let no='';
+  if(e.tieStop&&tb)no+='<tied type="stop"/>';if(e.tieStart&&tb)no+='<tied type="start"/>';
+  if(e.tri){if(triN===0)no+='<tuplet type="start" bracket="no"/>';triN++;if(triN===3){no+='<tuplet type="stop"/>';triN=0}}
+  if(tb)no+=`<technical><string>${tb.str+1}</string><fret>${tb.fret}</fret></technical>`;
+  if(no)s+='<notations>'+no+'</notations>';
+  m.notes+=s+'</note>';
+ }
+ close();
+ let body='',num=1;
+ ms.forEach((x,i)=>{
+  const implicit=i===0&&x.len<beats*12;
+  body+=`<measure number="${implicit?0:num++}"${implicit?' implicit="yes"':''}>`+(x.sys&&i?'<print new-system="yes"/>':'')+x.left+(x.attrs?`<attributes>${i===0?'<divisions>12</divisions>':''}${x.attrs}</attributes>`:'')+x.notes+x.right+'</measure>\n';
+ });
+ return body;
+}
 function toMusicXML(){
+ computeTabMap();
  const {ev:ev0,k0}=buildEvents(),title=document.querySelector('h1').textContent.trim();
  const ev=[];{let q=0;for(const e of ev0){if(e.t==='bar'){q=0;ev.push(e);continue}if(e.t!=='n'&&e.t!=='r'){ev.push(e);continue}
   if(e.tri||[1,2,3,4,6,8,12,16].includes(e.dur)){ev.push(e);q+=e.tri?e.dur*2/3:e.dur;continue}
@@ -846,16 +1014,42 @@ function toMusicXML(){
   const implicit=i===0&&x.len<beats*12;
   body+=`<measure number="${implicit?0:num++}"${implicit?' implicit="yes"':''}>`+(x.sys&&i?'<print new-system="yes"/>':'')+x.left+(x.attrs?`<attributes>${i===0?'<divisions>12</divisions>':''}${x.attrs}</attributes>`:'')+(i===0?`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${TEMPO}</per-minute></metronome></direction-type><sound tempo="${TEMPO}"/></direction>`:'')+x.notes+x.right+'</measure>\n';
  });
- return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0"><work><work-title>${esc(title)}</work-title></work><part-list><score-part id="P1"><part-name>旋律</part-name></score-part></part-list><part id="P1">\n${body}</part></score-partwise>\n`;
+ let plist='<score-part id="P1"><part-name>旋律</part-name></score-part>',parts=`<part id="P1">\n${body}</part>`;
+ if(VIEWS.gtab){plist+='<score-part id="P2"><part-name>吉他六線譜</part-name></score-part>';parts+=`<part id="P2">\n${buildTabPartXML(ev,k0,TYPES,false)}</part>`}
+ if(VIEWS.utab){plist+='<score-part id="P3"><part-name>烏克麗麗四線譜</part-name></score-part>';parts+=`<part id="P3">\n${buildTabPartXML(ev,k0,TYPES,true)}</part>`}
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0"><work><work-title>${esc(title)}</work-title></work><part-list>${plist}</part-list>${parts}</score-partwise>\n`;
 }
-let VIEW='jp';try{VIEW=localStorage.getItem('view')==='staff'?'staff':'jp'}catch(e){}
-function setView(v){VIEW=v;try{localStorage.setItem('view',v)}catch(e){}
- document.body.classList.toggle('staffview',v==='staff');document.getElementById('view').textContent=v==='staff'?'顯示：五線譜':'顯示：簡譜';
- if(v==='staff')renderStaff();}
-document.getElementById('view').onclick=()=>setView(VIEW==='staff'?'jp':'staff');
+let VIEWS={jp:true,staff:false,gtab:false,utab:false},GOCT='auto',UOCT='auto';
+try{
+ const sv=JSON.parse(localStorage.getItem('views')||'null');
+ if(sv&&typeof sv==='object'&&['jp','staff','gtab','utab'].some(k=>sv[k]))Object.assign(VIEWS,{jp:!!sv.jp,staff:!!sv.staff,gtab:!!sv.gtab,utab:!!sv.utab});
+ else if(localStorage.getItem('view')==='staff')VIEWS={jp:false,staff:true,gtab:false,utab:false};
+ GOCT=localStorage.getItem('guitarOct')||'auto';UOCT=localStorage.getItem('ukeOct')||'auto';
+}catch(e){}
+function syncViews(rerender){
+ try{localStorage.setItem('views',JSON.stringify(VIEWS))}catch(e){}
+ document.body.classList.toggle('show-jp',!!VIEWS.jp);
+ document.body.classList.toggle('show-staff',!!VIEWS.staff);
+ document.body.classList.toggle('show-gtab',!!VIEWS.gtab);
+ document.body.classList.toggle('show-utab',!!VIEWS.utab);
+ document.body.classList.toggle('show-score',!!(VIEWS.jp||VIEWS.gtab||VIEWS.utab));
+ document.querySelectorAll('#views button[data-v]').forEach(b=>b.classList.toggle('on',!!VIEWS[b.dataset.v]));
+ document.getElementById('goctw').style.display=VIEWS.gtab?'':'none';
+ document.getElementById('uoctw').style.display=VIEWS.utab?'':'none';
+ if(rerender)render();
+}
+document.querySelectorAll('#views button[data-v]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.v,on=['jp','staff','gtab','utab'].filter(x=>VIEWS[x]);
+ if(VIEWS[k]&&on.length<=1)return;
+ VIEWS[k]=!VIEWS[k];syncViews(true);if(TWO)goPage(PAGE);
+});
+{const gs=document.getElementById('goct'),us=document.getElementById('uoct');
+ gs.value=GOCT;us.value=UOCT;
+ gs.onchange=()=>{GOCT=gs.value;try{localStorage.setItem('guitarOct',GOCT)}catch(e){}render()};
+ us.onchange=()=>{UOCT=us.value;try{localStorage.setItem('ukeOct',UOCT)}catch(e){}render()};}
 document.getElementById('xml').onclick=()=>{const t=document.querySelector('h1').textContent.trim();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toMusicXML()],{type:'application/vnd.recordare.musicxml+xml'}));a.download=t+'.musicxml';document.body.appendChild(a);a.click();a.remove()};
 {const _r=render;render=function(){_r();drawHairs();renderStaff()}}
-setView(VIEW);
+syncViews(false);
 
 const PW=1000;
 let S=1,PRINTING=false;try{S=+localStorage.getItem('fontScale')||1}catch(e){}
