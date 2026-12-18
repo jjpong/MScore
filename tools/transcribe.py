@@ -147,7 +147,7 @@ def midi_to_jianpu(midi: int, key_name: str, tonic_midi: int) -> tuple[str, str,
 
 
 def choose_tonic_midi(midis: list[int], key_name: str) -> int:
-    """選擇最佳 TONIC（第一個調性 1 的 MIDI 音高），使大部分旋律落在無高音點或單高音點區間。"""
+    """選擇最佳 TONIC（第一個調性 1 的 MIDI 音高），使大部分旋律落在中音區 1~6 而非滿滿的高音點。"""
     pc = KIDX[key_name]
     if not midis:
         return 60 + pc if pc <= 5 else 48 + pc
@@ -155,10 +155,10 @@ def choose_tonic_midi(midis: list[int], key_name: str) -> int:
     best_t, best_cost = 60 + pc, 1e9
     for oct_base in (36, 48, 60, 72):
         t = oct_base + pc
-        # 希望中位數落在 T+2 ~ T+11 左右（簡譜 2 ~ 7 或 1'）
-        over_hi = sum(1 for m in midis if m >= t + 24)
-        under_lo = sum(1 for m in midis if m < t - 5)
-        dist = abs((med - t) - 7.0) * 0.4 + over_hi * 3.0 + under_lo * 2.0
+        hi_dots = sum(1 for m in midis if m >= t + 12)
+        dbl_hi = sum(1 for m in midis if m >= t + 24)
+        lo_dots = sum(1 for m in midis if m < t)
+        dist = abs((med - t) - 4.5) * 0.6 + (hi_dots / len(midis)) * 1.8 + (lo_dots / len(midis)) * 1.1 + dbl_hi * 4.0
         if dist < best_cost:
             best_cost = dist
             best_t = t
@@ -548,7 +548,7 @@ def detect_beats_and_bars(mix_y: np.ndarray, drums_y: np.ndarray, harm_y: np.nda
     bpm = float(np.atleast_1d(tempo_val)[0])
     while bpm > 146.0:
         bpm /= 2.0
-    while 0 < bpm < 62.0:
+    while 0 < bpm < 56.0:
         bpm *= 2.0
     if not (50.0 <= bpm <= 180.0):
         bpm = 84.0
@@ -721,20 +721,18 @@ def detect_key_and_chords(
     return key_name, bar_chords
 
 
-def extract_melody_notes(mel_y: np.ndarray, sr: int, word_onsets: list[float] = None, diatonic_pcs: set[int] = None) -> list[dict]:
-    """從乾淨人聲（或主奏音軌）用 pYIN、連續音高遲滯抗抖動（Hysteresis）與音階吸附擷取乾淨單音旋律。"""
+def compute_pyin_curve(mel_y: np.ndarray, sr: int) -> tuple[np.ndarray, np.ndarray, int]:
+    """單次計算 pYIN 基頻曲線（hop=512 兼顧 23ms 時間解析度與 4 倍運算速度）。"""
     import librosa
-    from scipy.ndimage import median_filter
-
-    hop = 256
+    hop = 512
     rms = librosa.feature.rms(y=mel_y, frame_length=1024, hop_length=hop)[0]
     active_rms = rms[rms > 1e-4]
     rms_thresh = float(np.percentile(active_rms, 25)) * 0.55 if len(active_rms) > 10 else 1e-3
 
     f0, voiced_flag, _ = librosa.pyin(
         mel_y,
-        fmin=librosa.note_to_hz('C2'),
-        fmax=librosa.note_to_hz('C6'),
+        fmin=librosa.note_to_hz('E2'),
+        fmax=librosa.note_to_hz('A5'),
         sr=sr,
         hop_length=hop,
     )
@@ -742,23 +740,41 @@ def extract_melody_notes(mel_y: np.ndarray, sr: int, word_onsets: list[float] = 
     midi_curve = np.full(len(f0), np.nan)
     valid = (~np.isnan(f0)) & voiced_flag & (rms[:len(f0)] >= rms_thresh)
     midi_curve[valid] = librosa.hz_to_midi(f0[valid])
+    return midi_curve, times, hop
 
-    # 填補小於 45ms（<=3 frames）的短暫子音氣音斷裂
-    for i in range(1, len(midi_curve) - 3):
+
+def extract_melody_notes(
+    mel_y: np.ndarray,
+    sr: int,
+    word_onsets: list[float] = None,
+    diatonic_pcs: set[int] = None,
+    precomputed_pyin: tuple = None,
+) -> list[dict]:
+    """從乾淨人聲（或主奏音軌）用 pYIN、連續音高遲滯抗抖動（Hysteresis）與音階吸附擷取乾淨單音旋律。"""
+    import librosa
+    from scipy.ndimage import median_filter
+
+    if precomputed_pyin is not None:
+        midi_curve_in, times, hop = precomputed_pyin
+        midi_curve = np.copy(midi_curve_in)
+    else:
+        midi_curve, times, hop = compute_pyin_curve(mel_y, sr)
+
+    # 填補小於 50ms（<=2 frames at hop=512）的短暫子音氣音斷裂
+    for i in range(1, len(midi_curve) - 2):
         if np.isnan(midi_curve[i]) and not np.isnan(midi_curve[i - 1]):
-            for gap in (1, 2, 3):
-                if not np.isnan(midi_curve[i + gap]) and abs(midi_curve[i + gap] - midi_curve[i - 1]) < 0.85:
+            for gap in (1, 2):
+                if i + gap < len(midi_curve) and not np.isnan(midi_curve[i + gap]) and abs(midi_curve[i + gap] - midi_curve[i - 1]) < 0.85:
                     midi_curve[i:i + gap] = 0.5 * (midi_curve[i - 1] + midi_curve[i + gap])
                     break
 
-    # 連續音高中位數平滑（約 100ms 視窗消除抖音與尾音微滑，不在分割前強制 round 以免在 x.5 邊界震盪）
     midi_smooth = np.copy(midi_curve)
     isn = np.isnan(midi_smooth)
     if np.any(~isn):
         idx_arr = np.where(~isn, np.arange(len(midi_smooth)), 0)
         np.maximum.accumulate(idx_arr, out=idx_arr)
         filled = midi_smooth[idx_arr]
-        sm = median_filter(filled, size=9)
+        sm = median_filter(filled, size=5)
         midi_smooth = np.where(isn, np.nan, sm)
 
     onset_frames = set(int(x) for x in librosa.onset.onset_detect(y=mel_y, sr=sr, hop_length=hop, backtrack=True, delta=0.16))
@@ -770,8 +786,7 @@ def extract_melody_notes(mel_y: np.ndarray, sr: int, word_onsets: list[float] = 
         return any((f_idx - 1) <= o <= (f_idx + 1) for o in onset_frames)
 
     def snap_pitch(vals: np.ndarray) -> int:
-        # 裁掉首尾各 15% 的起音滑音／尾音下墜，取核心穩定音高並給予調內音微幅優先權
-        if len(vals) >= 6:
+        if len(vals) >= 5:
             trim = max(1, int(len(vals) * 0.18))
             core = vals[trim:-trim]
         else:
@@ -787,7 +802,7 @@ def extract_melody_notes(mel_y: np.ndarray, sr: int, word_onsets: list[float] = 
     notes = []
     cur_center = None
     cur_start = 0
-    min_frames = max(6, int(round(0.095 * sr / hop)))  # 至少 ~95ms 才視為獨立音符
+    min_frames = max(4, int(round(0.092 * sr / hop)))
     n_tot = len(midi_smooth)
 
     i = 0
@@ -810,12 +825,11 @@ def extract_melody_notes(mel_y: np.ndarray, sr: int, word_onsets: list[float] = 
             i += 1
             continue
 
-        # 遲滯分割判斷：音高偏離超過 0.82 半音且後續穩定維持，或同音高有明顯重新咬字起音
         pitch_jumped = False
         if abs(float(mp) - cur_center) >= 0.82:
-            look = midi_smooth[i:min(n_tot, i + 6)]
+            look = midi_smooth[i:min(n_tot, i + 4)]
             look_v = look[~np.isnan(look)]
-            if len(look_v) >= 4 and abs(float(np.median(look_v)) - cur_center) >= 0.78:
+            if len(look_v) >= 3 and abs(float(np.median(look_v)) - cur_center) >= 0.78:
                 pitch_jumped = True
 
         rearticulated = (i - cur_start >= min_frames * 2) and has_onset_near(i)
@@ -829,8 +843,7 @@ def extract_melody_notes(mel_y: np.ndarray, sr: int, word_onsets: list[float] = 
             cur_center = float(mp)
             cur_start = i
         else:
-            # 緩慢更新當前音符中心音高
-            cur_center = 0.92 * cur_center + 0.08 * float(mp)
+            cur_center = 0.90 * cur_center + 0.10 * float(mp)
         i += 1
 
     if cur_center is not None and n_tot - cur_start >= min_frames:
@@ -1060,6 +1073,16 @@ def quantize_to_measures(
             else:
                 merged.append(ev)
 
+        # 消除咬字子音造成的 1 個十六分音符（0=）微小斷裂，使樂句圓滑連貫
+        for k in range(len(merged) - 1):
+            gap = merged[k + 1]['slot'] - (merged[k]['slot'] + merged[k]['len'])
+            if gap == 1:
+                merged[k]['len'] += 1
+        if merged:
+            tail_gap = 16 - (merged[-1]['slot'] + merged[-1]['len'])
+            if tail_gap == 1:
+                merged[-1]['len'] += 1
+
         measures.append({'chords': chords, 'events': merged})
 
     # 修剪首尾純空白無音符且無歌詞的多餘靜音小節（保留最多 2 小節前奏與 1 小節尾奏）
@@ -1229,6 +1252,8 @@ def transcribe_audio_or_url(
         drm_y, _ = librosa.load(stems['drums'], sr=sr, mono=True)
         bas_y, _ = librosa.load(stems['bass'], sr=sr, mono=True)
         oth_y, _ = librosa.load(stems['other'], sr=sr, mono=True)
+        min_n = min(len(mix_y), len(voc_y), len(drm_y), len(bas_y), len(oth_y))
+        mix_y, voc_y, drm_y, bas_y, oth_y = mix_y[:min_n], voc_y[:min_n], drm_y[:min_n], bas_y[:min_n], oth_y[:min_n]
         harm_y = 0.68 * oth_y + 0.32 * bas_y
 
         # 判斷是否為純演奏曲（人聲音量遠低於伴奏）
@@ -1272,10 +1297,11 @@ def transcribe_audio_or_url(
         if progress_cb:
             progress_cb('正在追蹤主旋律音高與辨識每小節和弦進行…')
         word_onsets = [x['time'] for x in lyrics] if lyrics else None
-        rough_notes = extract_melody_notes(mel_source_y, sr, word_onsets=word_onsets)
+        pyin_cache = compute_pyin_curve(mel_source_y, sr)
+        rough_notes = extract_melody_notes(mel_source_y, sr, word_onsets=word_onsets, precomputed_pyin=pyin_cache)
         key_name, bar_chords = detect_key_and_chords(harm_y, bas_y, [n['midi'] for n in rough_notes], sr, bar_times)
         diatonic_set = {(KIDX[key_name] + s) % 12 for s in SCL}
-        notes = extract_melody_notes(mel_source_y, sr, word_onsets=word_onsets, diatonic_pcs=diatonic_set)
+        notes = extract_melody_notes(mel_source_y, sr, word_onsets=word_onsets, diatonic_pcs=diatonic_set, precomputed_pyin=pyin_cache)
         measures = quantize_to_measures(notes, lyrics, bar_times, bar_chords)
 
         all_m = [e['midi'] for m in measures for e in m['events'] if e.get('midi') is not None]
