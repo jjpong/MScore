@@ -84,6 +84,7 @@ body.editmode .n.selected{background:#bbdefb!important;outline:2px solid #1565c0
 #notePop button{font:inherit;padding:4px 8px;border:1px solid #b0bec5;border-radius:5px;background:#f5f7f8;color:#222;cursor:pointer;min-width:28px}
 #notePop button:hover{background:#e3f2fd;border-color:#64b5f6}
 #notePop button.on{background:#1565c0;color:#fff;border-color:#1565c0;font-weight:bold}
+#notePop #npLyL,#notePop #npLyR,#notePop #npLyScope{padding:3px 6px;font-size:12.5px}
 #notePop #npSlur button{padding:3px 6px;font-size:12.5px;min-width:0}
 #score .n.slurstart{outline:2px dashed #ef6c00;outline-offset:1px;border-radius:4px}
 #notePop button.danger{color:#c62828;border-color:#ef9a9a;background:#fff5f5}
@@ -368,6 +369,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
   <select id="npGrO"><option value="">中音</option><option value="'">高音 '</option><option value=",">低音 ,</option></select>
  </div>
  <div class="np-row"><span class="np-lbl">歌詞</span><input type="text" id="npLy" placeholder="輸入單字"><span class="np-lbl" style="width:34px;margin-left:6px">和弦</span><input type="text" id="npCh" placeholder="如 Dm7" style="width:74px"></div>
+ <div class="np-row"><span class="np-lbl">移歌詞</span><button type="button" id="npLyL" title="從這個音開始的歌詞，全部往前移一個音">← 前移一格</button><button type="button" id="npLyR" title="從這個音開始的歌詞，全部往後移一個音（這個音變成沒有歌詞）">後移一格 →</button><select id="npLyScope" title="移動的範圍"><option value="line">到本行結尾</option><option value="all">到全曲結尾</option></select></div>
  <div class="np-nav">
   <span style="display:flex;gap:4px"><button type="button" id="npPrev">← 前一音</button><button type="button" id="npNext">下一音 →</button></span>
   <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDel" class="danger">刪除</button></span>
@@ -682,6 +684,43 @@ function delSlur(){
  const name=slurName(flat,p[0],p[1]);flat[p[0]].n.open=false;flat[p[1]].n.close=false;
  src=ser(model);store();render();syncPop();npMsg('已刪除'+name+'（第 '+(p[0]+1)+'–'+(p[1]+1)+' 音）');
 }
+/* ===== 移動歌詞位置（2026-12 新增） =====
+   「格」＝會唱字的音：1–7 的音，不含休止符、延長線「–」，也不含連結線後面的音（同音高相連，只唱一次）。
+   後移：從目前的音（或其後第一格）到範圍結尾，每格歌詞往後一格，目前這格變空；範圍最後一格放不下的字併入前一格。
+   前移：每格歌詞往前一格，最前面的字移到前一格（前一格原本有字就接在後面），範圍最後一格變空。
+   範圍：「到本行結尾」＝文字原始碼的同一行；「到全曲結尾」。 */
+let LY_SCOPE='line';try{LY_SCOPE=localStorage.getItem('lyShiftScope')||'line'}catch(e){}
+function lyricSlots(flat){
+ const cont=new Set();
+ for(const [a,b] of slurPairs(flat)){
+  const idx=[];for(let i=a;i<=b;i++)if(/[1-7]/.test(flat[i].n.d))idx.push(i);
+  if(idx.length>=2&&idx.every(i=>samePitch(flat[i].n,flat[idx[0]].n)))idx.slice(1).forEach(i=>cont.add(i));
+ }
+ const out=[];flat.forEach((r,i)=>{if(/[1-7]/.test(r.n.d)&&!cont.has(i))out.push(i)});return out;
+}
+function shiftLyrics(dir){
+ const flat=allNoteRefs(),slots=lyricSlots(flat),k=flat.findIndex(r=>locOf(r)===SEL_LOC);if(k<0)return;
+ const p0=slots.findIndex(i=>i>=k);if(p0<0){npMsg('這個音後面沒有可以放歌詞的音。');return}
+ let p1=slots.length-1;if(LY_SCOPE==='line'){const li=flat[slots[p0]].li;while(p1>p0&&flat[slots[p1]].li!==li)p1--}
+ const R=slots.slice(p0,p1+1),vals=R.map(i=>flat[i].n.ly||'');
+ if(!vals.some(v=>v)){npMsg('這段沒有歌詞可以移。');return}
+ const set=(i,v)=>{flat[i].n.ly=v||''};const msg=[];
+ if(dir>0){
+  const last=vals[vals.length-1];
+  for(let j=R.length-1;j>=1;j--)set(R[j],vals[j-1]);set(R[0],'');
+  if(last){if(R.length>1){set(R[R.length-1],(vals[R.length-2]||'')+last);if(vals[R.length-2])msg.push('最後的「'+last+'」放不下，已接在前一個字後面')}else{set(R[0],last);npMsg('範圍內只有一個音，無法後移。');return}}
+ }else{
+  if(p0===0||(LY_SCOPE==='line'&&flat[slots[p0-1]].li!==flat[slots[p0]].li)){npMsg(LY_SCOPE==='line'?'這已是本行第一個字，前面沒有位置。':'前面沒有可以放歌詞的音。');return}
+  const q=slots[p0-1],prev=flat[q].n.ly||'';
+  set(q,prev+vals[0]);if(prev&&vals[0])msg.push('前一個音原本的「'+prev+'」和「'+vals[0]+'」合在一起了');
+  for(let j=0;j<R.length-1;j++)set(R[j],vals[j+1]);set(R[R.length-1],'');
+ }
+ src=ser(model);store();render();syncPop();
+ npMsg('歌詞已'+(dir>0?'後移':'前移')+'一格（'+(LY_SCOPE==='line'?'到本行結尾':'到全曲結尾')+'）'+(msg.length?'；'+msg.join('；'):''));
+}
+document.getElementById('npLyL').onclick=()=>shiftLyrics(-1);
+document.getElementById('npLyR').onclick=()=>shiftLyrics(1);
+{const sc=document.getElementById('npLyScope');sc.value=LY_SCOPE;sc.onchange=()=>{LY_SCOPE=sc.value;try{localStorage.setItem('lyShiftScope',LY_SCOPE)}catch(e){}}}
 function syncSlur(){
  const box=document.getElementById('npSlur'),info=document.getElementById('npSlurInfo');box.innerHTML='';
  const flat=allNoteRefs(),k=flat.findIndex(r=>locOf(r)===SEL_LOC);if(k<0)return;
