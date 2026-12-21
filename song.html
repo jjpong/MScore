@@ -349,7 +349,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <textarea id="ta" spellcheck="false"></textarea>
 </div>
 <div id="notePop" role="dialog" aria-label="編輯音符">
- <div class="np-hdr"><span id="npTitle">編輯音符</span><button type="button" id="npClose" title="關閉 (Esc)">✕</button></div>
+ <div class="np-hdr"><span id="npTitle">編輯音符</span><span style="display:flex;gap:4px"><button type="button" id="npSound"></button><button type="button" id="npClose" title="關閉 (Esc)">✕</button></span></div>
  <div class="np-row"><span class="np-lbl">音高</span><span id="npPitch" style="display:flex;gap:3px;flex-wrap:wrap"></span></div>
  <div class="np-row"><span class="np-lbl">記號</span>
   <button type="button" data-acc="">還原</button><button type="button" data-acc="#">♯</button><button type="button" data-acc="b">♭</button>
@@ -369,7 +369,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
   <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDel" class="danger">刪除</button></span>
  </div>
  <div id="npMsg" style="display:none;font-size:12.5px;color:#e65100;margin:2px 0 4px"></div>
- <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 切換　<code>↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
+ <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原　<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 切換　<code>↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
 </div>
 <script src="lib/abcjs.js"></script>
 <script type="text/plain" id="src"></script>
@@ -617,16 +617,36 @@ function fixedToMovable(L,acc,oct,key){
 }
 function fixedView(n,key){const v=fixd(+n.d,n.o||'',key,n.acc);return{L:+v.d-1,acc:accOf(v.a),oct:octOf(v.o),d:v.d,a:v.a==='♯'?'#':v.a==='♭'?'b':''}}
 function npMsg(t){const m=document.getElementById('npMsg');m.textContent=t||'';m.style.display=t?'block':'none';clearTimeout(npMsg.t);if(t)npMsg.t=setTimeout(()=>npMsg(''),4000)}
+/* ===== 點音編輯試聽（2026-12 新增）：改音高、升降、八度時發出該音 =====
+   用 Web Audio 直接合成短音（不必載入音色檔，反應即時）；音高算法與播放相同（melTonic＋pitchOf）。
+   面板右上「🔊」可開關，設定存在 localStorage['notePreview']。 */
+let PV_ON=true,PV_AC=null;try{PV_ON=localStorage.getItem('notePreview')!=='0'}catch(e){}
+function pvTone(midi){
+ try{
+  if(!PV_AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;PV_AC=new C()}
+  if(PV_AC.state==='suspended')PV_AC.resume();
+  const ac=PV_AC,t=ac.currentTime+0.01,f=440*Math.pow(2,(midi-69)/12),g=ac.createGain();
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+1.1);g.connect(ac.destination);
+  [[1,'triangle',1],[2,'sine',0.25],[3,'sine',0.08]].forEach(([m,type,v])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=type;o.frequency.value=f*m;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+1.15)});
+ }catch(e){}
+}
+function previewCur(){
+ if(!PV_ON)return;const ref=locNote(SEL_LOC);if(!ref||!/[1-7]/.test(ref.n.d))return;
+ const key=keyAt(ref.li,ref.wi),n=ref.n;pvTone(pitchOf(+n.d,n.o||'',key,melTonic(key),n.acc).midi);
+}
+function syncPvBtn(){const b=document.getElementById('npSound');b.textContent=PV_ON?'🔊':'🔇';b.title=PV_ON?'試聽：開（點一下關閉）':'試聽：關（點一下開啟）'}
+document.getElementById('npSound').onclick=()=>{PV_ON=!PV_ON;try{localStorage.setItem('notePreview',PV_ON?'1':'0')}catch(e){}syncPvBtn();if(PV_ON)previewCur()};
+syncPvBtn();
 function setDigit(d){editCur((n,ref)=>{
  if(d==='0'||d==='-'||!FIX){n.d=d;if(d==='0'||d==='-'){n.o='';n.acc=''}return}
  const key=keyAt(ref.li,ref.wi),f=/[1-7]/.test(n.d)?fixedView(n,key):{acc:0,oct:0},m=fixedToMovable(+d-1,f.acc,f.oct,key)||fixedToMovable(+d-1,0,f.oct,key);
  Object.assign(n,m);
-})}
+});previewCur()}
 function setAcc(a){editCur((n,ref)=>{
  if(!FIX||!/[1-7]/.test(n.d)){n.acc=a;return}
  const key=keyAt(ref.li,ref.wi),f=fixedView(n,key),m=fixedToMovable(f.L,accOf(a),f.oct,key);
  if(m)Object.assign(n,m);else npMsg('這個調裡無法這樣標記，請切回首調再改。');
-})}
+});previewCur()}
 function closePop(){SEL_LOC=null;npPop.style.display='none';document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'))}
 function setEditMode(v){EDIT_MODE=v;document.body.classList.toggle('editmode',v);npBtn.classList.toggle('on',v);npBtn.textContent=v?'✓ 編輯中（點音符）':'✎ 點音編輯';if(!v)closePop()}
 npBtn.onclick=()=>setEditMode(!EDIT_MODE);
@@ -670,8 +690,8 @@ document.getElementById('score').addEventListener('click',e=>{
 npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>setAcc(b.dataset.acc));
 npPop.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>editCur(n=>{n.u=b.dataset.u}));
 document.getElementById('npDot').onclick=()=>editCur(n=>{n.dot=n.dot?'':'.'});
-document.getElementById('npOctUp').onclick=()=>editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)+1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});
-document.getElementById('npOctDn').onclick=()=>editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)-1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});
+document.getElementById('npOctUp').onclick=()=>{editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)+1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});previewCur()};
+document.getElementById('npOctDn').onclick=()=>{editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)-1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});previewCur()};
 const updGr=()=>editCur((n,ref)=>{const d=document.getElementById('npGrD').value,o=document.getElementById('npGrO').value;
  if(!d||!FIX){n.grace=d?d+o:'';return}
  const m=fixedToMovable(+d-1,0,octOf(o),keyAt(ref.li,ref.wi));
@@ -1014,11 +1034,15 @@ function pitchOf(d,marks,key,T,acc){
  const midi=T+SCL[d-1]+12*mk+(acc==='#'?1:acc==='b'?-1:0),oct=Math.floor(T/12)-1+Math.floor(li/7)+mk,step=LET[li%7];
  return{midi,step,oct,alter:midi-((oct+1)*12+SCL[li%7])};
 }
+/* 調性 k 的「1」是哪個 MIDI 音（旋律用）。播放與點音編輯的試聽共用（2026-12 抽出成共用函式） */
+function melTonic(k){
+ if(typeof TONIC!=='undefined'){const k0=((SONG.src||'').match(/K:([A-G][#b]?)/)||[])[1]||'C';return TONIC+(((KIDX[k]||0)-(KIDX[k0]||0))+18)%12-6}
+ let sum=0,cnt=0;model.forEach(l=>l.forEach(w=>w.notes&&w.notes.forEach(n=>{if(/[1-7]/.test(n.d)){sum+=SCL[n.d-1]+12*[...n.o].reduce((s,c)=>s+(c==="'"?1:-1),0);cnt++}})));
+ const avg=cnt?sum/cnt:7,i=KIDX[k]||0;return i+12*Math.round((71-avg-i)/12)+12*(typeof MELOCT!=='undefined'?MELOCT:0);
+}
 function buildEvents(){
  const k0=keys()[0]||'C';
- let sum=0,cnt=0;model.forEach(l=>l.forEach(w=>w.notes&&w.notes.forEach(n=>{if(/[1-7]/.test(n.d)){sum+=SCL[n.d-1]+12*[...n.o].reduce((s,c)=>s+(c==="'"?1:-1),0);cnt++}})));
- const avg=cnt?sum/cnt:7;
- const tonic=k=>{if(typeof TONIC!=='undefined'){const k0=((SONG.src||'').match(/K:([A-G][#b]?)/)||[])[1]||'C';return TONIC+(((KIDX[k]||0)-(KIDX[k0]||0))+18)%12-6}const i=KIDX[k]||0;return i+12*Math.round((71-avg-i)/12)+12*(typeof MELOCT!=='undefined'?MELOCT:0)};
+ const tonic=melTonic;
  const ev=[];let key=k0,T=tonic(k0),cur=null,pend=null,pd=[];
  for(const line of model){
   for(const w of line){
