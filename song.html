@@ -701,7 +701,17 @@ function patchAudio(){
  const orig=visualObj.setUpAudio.bind(visualObj);
  visualObj.setUpAudio=function(p){const s=orig(Object.assign({},p||{},{chordsOff:true}));
   const sc=(t,f)=>t.forEach(x=>{if(x.cmd==='note')x.volume=Math.max(0,Math.min(127,Math.round(x.volume*f)))});
-  if(s.tracks[0])sc(s.tracks[0],(AO.mv??100)/100);
+  if(s.tracks[0]){
+   const t0=s.tracks[0];
+   for(let i=0;i<t0.length-1;i++){
+    const g=t0[i];
+    if(g.cmd==='note'&&g.style==='grace'){
+     let nx=null;for(let j=i+1;j<t0.length;j++){if(t0[j].cmd==='note'&&t0[j].style!=='grace'){nx=t0[j];break}}
+     if(nx){const end=nx.start+nx.duration,tot=end-g.start,gd=Math.min(1/16,Math.max(1/64,tot*0.35));g.duration=gd;g.gap=0;nx.start=g.start+gd;nx.duration=Math.max(1/64,end-nx.start)}
+    }
+   }
+   sc(t0,(AO.mv??100)/100);
+  }
   if(AO.acc){try{const a=accTracks(s);a.forEach(t=>sc(t,(AO.av??100)/100));s.tracks.push(...a)}catch(err){console.log(err)}}return s};
  visualObj._accPatched=true;
 }
@@ -846,7 +856,7 @@ function toABC(){
    else if(d==='/'){if(hairOpen)s+='!'+hairOpen+')!';hairOpen=null}
    else s+='"_'+(DYNTXT[d]||d)+'"';
   }
-  if(e.grace)s+='{'+abcPitch(e.grace)+'}';
+  if(e.grace)s+='{/'+abcPitch(e.grace)+'}';
   if(e.slurStart)s+='(';
   if(e.chord)s+='"'+e.chord+'"';
   {const nm=e.t==='r'?'z':abcAcc(e,AST)+abcPitch(e),OK=[1,2,3,4,6,7,8,12,14,16,24,28,32];let pcs=[e.dur];
