@@ -751,7 +751,7 @@ function patchAudio(){
     const g=t0[i];
     if(g.cmd==='note'&&g.style==='grace'){
      let nx=null;for(let j=i+1;j<t0.length;j++){if(t0[j].cmd==='note'&&t0[j].style!=='grace'){nx=t0[j];break}}
-     if(nx){const end=nx.start+nx.duration,tot=end-g.start,gd=Math.min(1/16,Math.max(1/64,tot*0.35));g.duration=gd;g.gap=0;nx.start=g.start+gd;nx.duration=Math.max(1/64,end-nx.start)}
+     if(nx){const end=nx.start+nx.duration,tot=end-g.start,gd=Math.min(1/32,Math.max(1/64,tot*0.2));g.duration=gd;g.gap=0;nx.start=g.start+gd;nx.duration=Math.max(1/64,end-nx.start)}
     }
    }
    sc(t0,(AO.mv??100)/100);
@@ -1049,7 +1049,7 @@ function toMusicXML(){
   m.len+=dur;
   let s='';
   if(e.chord)s+=harmonyXML(e.chord);
-  if(e.grace)s+=`<note><grace slash="yes"/><pitch><step>${e.grace.step}</step>${e.grace.alter?`<alter>${e.grace.alter}</alter>`:''}<octave>${e.grace.oct}</octave></pitch><type>16th</type></note>`;
+  if(e.grace)s+=`<note><grace slash="yes"/><pitch><step>${e.grace.step}</step>${e.grace.alter?`<alter>${e.grace.alter}</alter>`:''}<octave>${e.grace.oct}</octave></pitch><type>32nd</type></note>`;
   s+='<note>'+(e.t==='r'?'<rest/>':`<pitch><step>${e.step}</step>${e.alter?`<alter>${e.alter}</alter>`:''}<octave>${e.oct}</octave></pitch>`)+`<duration>${dur}</duration>`;
   if(e.tieStop)s+='<tie type="stop"/>';if(e.tieStart)s+='<tie type="start"/>';
   s+=`<type>${type}</type>`+(dot?'<dot/>':'');
