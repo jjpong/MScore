@@ -80,7 +80,7 @@ small.hint{color:#607d8b;font-size:12.5px;display:block;margin-top:4px}
  <h1>🎵 自動抓譜與 GitHub 發佈工作站</h1>
  <div class="nav">
   <a href="/index.html" target="_blank">📖 開啟本機樂譜目錄</a>
-  <a href="https://jjpong.github.io/musescore/" target="_blank">🌐 開啟線上版網站</a>
+  <a href="https://jjpong.github.io/MScore/" target="_blank">🌐 開啟線上版網站</a>
  </div>
 </header>
 <main>

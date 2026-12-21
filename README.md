@@ -1,6 +1,6 @@
-# 簡譜
+# MScore 簡譜
 
-個人用的簡譜網站。歌譜內容已加密，需要密碼才能開啟。
+個人用的簡譜與多譜合一網站。歌譜內容已加密，需要密碼才能開啟。
 
 ## 架構
 
@@ -11,6 +11,9 @@
 | `tools/songtool.py` | 歌譜加解密、網站密碼解鎖金鑰、筆畫自動計算與 GitHub 發佈工具 | 否 |
 | `tools/transcribe.py` | YouTube／MP3／MusicXML／MIDI 自動抓譜、四軌音源分離與自動填詞引擎 | 否 |
 | `tools/studio.py` | 本機網頁抓譜與發佈工作站（`http://127.0.0.1:8788/studio`） | 否 |
+| `tools/standalone_template.html` | 獨立版抓譜工具原始檔（純瀏覽器數學演算法，免安裝、不用 AI） | 否 |
+| `tools/build_standalone.py` | 打包 `song.html`＋`abcjs`＋獨立版模板成單一離線 HTML 檔 | 否 |
+| `自動抓譜工具（獨立版）.html` | 已打包完成、點兩下即可離線使用的獨立抓譜工具 | 否 |
 | `lib/abcjs.js` | 五線譜與播放程式庫 abcjs 6.7.3 | 否 |
 | `setup.html` | 設定密碼（產生 `key.json`） | 否 |
 | `key.json` | 用密碼鎖住的主金鑰 | 由密碼保護 |

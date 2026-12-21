@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自動抓譜工具（獨立版・免安裝）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f1ec;color:#222;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+header{background:#263238;color:#fff;padding:14px 22px}
+header h1{margin:0;font-size:21px}
+header p{margin:4px 0 0;font-size:13.5px;color:#cfd8dc}
+main{max-width:1100px;margin:18px auto 40px;padding:0 16px}
+.card{background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+.card h2{margin:0 0 12px;font-size:17px;color:#263238}
+.drop{border:2px dashed #90a4ae;border-radius:10px;padding:26px;text-align:center;background:#fafbfc;cursor:pointer;font-size:16px}
+.drop.drag{border-color:#2e7d32;background:#e8f5e9}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.col{flex:1;min-width:170px}
+.lbl{display:block;font-size:13.5px;font-weight:bold;color:#37474f;margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{width:100%;font:inherit;font-size:15px;padding:7px 10px;border:1px solid #b0bec5;border-radius:7px;background:#fafafa}
+input[type=range]{width:100%}
+small{color:#607d8b;font-size:12.5px}
+.btn{font:inherit;font-size:16px;font-weight:bold;padding:10px 22px;border-radius:8px;border:0;background:#263238;color:#fff;cursor:pointer}
+.btn:hover{background:#37474f}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#eceff1;color:#263238;font-weight:normal;font-size:14.5px;padding:8px 14px}
+.btn.sec:hover{background:#cfd8dc}
+.bar{height:12px;background:#eceff1;border-radius:6px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:#43a047;transition:width .2s}
+#stage{font-size:14px;color:#37474f;margin-top:6px;min-height:1.4em}
+#resultcard{display:none}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#info{font-size:14px;color:#2e7d32;font-weight:bold}
+iframe{width:100%;height:88vh;border:1px solid #cfd8dc;border-radius:8px;background:#eee}
+audio{width:100%;margin-top:6px}
+details summary{cursor:pointer;font-weight:bold;color:#37474f;font-size:14px}
+.tip{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:10px 14px;font-size:13.5px;color:#5d4037}
+</style>
+</head>
+<body>
+<header>
+ <h1>🎵 自動抓譜工具（獨立版）</h1>
+ <p>匯入 MP3／WAV／M4A，瀏覽器直接用數學演算法抓出旋律、和弦與拍速，產生簡譜／五線譜／吉他六線譜／烏克麗麗四線譜。不用 AI、不用安裝、音樂檔不會上傳到任何地方。</p>
+</header>
+<main>
+ <div class="card">
+  <h2>① 選擇音樂檔</h2>
+  <div class="drop" id="drop">📂 點這裡選擇音樂檔，或把 MP3／WAV／M4A 拖曳進來
+   <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" hidden>
+  </div>
+  <audio id="orig" controls style="display:none"></audio>
+
+  <div class="row">
+   <div class="col"><label class="lbl">歌名</label><input type="text" id="title" placeholder="預設用檔名"></div>
+   <div class="col"><label class="lbl">歌手</label><input type="text" id="artist" placeholder="選填"></div>
+   <div class="col"><label class="lbl">旋律音域</label>
+    <select id="range"><option value="auto">自動</option><option value="male">男聲</option><option value="female">女聲</option></select></div>
+   <div class="col"><label class="lbl">拍號</label>
+    <select id="bpb"><option value="4">4/4</option><option value="3">3/4</option></select></div>
+  </div>
+
+  <details style="margin-top:14px">
+   <summary>進階設定（抓得不準時可以調整）</summary>
+   <div class="row">
+    <div class="col"><label class="lbl">速度 BPM</label><input type="number" id="bpm" placeholder="空白＝自動偵測" min="40" max="220"></div>
+    <div class="col"><label class="lbl">調性</label>
+     <select id="key"><option value="">自動偵測</option></select></div>
+    <div class="col"><label class="lbl">人聲擷取強度 <span id="cpv"></span></label><input type="range" id="cpow" min="0" max="6" step="0.5" value="3">
+     <small>利用「人聲通常在正中央」過濾左右聲道伴奏；0＝關閉</small></div>
+    <div class="col"><label class="lbl">旋律靈敏度 <span id="sensv"></span></label><input type="range" id="sens" min="0.5" max="2" step="0.1" value="1">
+     <small>越高抓到越多音（也越多雜音）</small></div>
+   </div>
+  </details>
+
+  <div style="margin-top:14px">
+   <label class="lbl">歌詞（選填）</label>
+   <textarea id="lyrics" rows="3" placeholder="貼上歌詞的話，會依序一字一音填到旋律音符下方（不使用 AI，需要時再到譜上微調）"></textarea>
+  </div>
+
+  <div style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+   <button class="btn" id="go" disabled>🚀 開始抓譜</button>
+   <span style="font-size:13.5px;color:#607d8b">一首 4 分鐘的歌大約需要 10～30 秒</span>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="stage"></div>
+ </div>
+
+ <div class="card" id="resultcard">
+  <div class="acts">
+   <span id="info"></span>
+   <button class="btn sec" id="dl">💾 下載這份樂譜（單一 HTML）</button>
+   <button class="btn sec" id="newtab">↗ 在新分頁開啟</button>
+   <button class="btn sec" id="copysrc">📋 複製簡譜原始碼</button>
+  </div>
+  <div class="tip" style="margin-bottom:10px">下方就是完整的四譜播放器：上方工具列「顯示」可自由勾選簡譜／五線譜／吉他六線／烏克四線，也能移調、試聽、列印 PDF、下載 MusicXML。抓錯的音或和弦，可點「編輯音符／歌詞」或直接點和弦格修改。（試聽音色第一次需要連網載入）</div>
+  <iframe id="player" title="四譜播放器"></iframe>
+ </div>
+
+ <div class="card">
+  <h2>💡 使用小提醒</h2>
+  <div style="font-size:14px;color:#455a64">
+   ・效果最好：清唱、木吉他／鋼琴伴奏、抒情慢歌。鼓聲重、樂器很滿的歌，旋律容易混入雜音（和弦較不受影響）。<br>
+   ・如果整首旋律都偏高或偏低一個八度，把「旋律音域」改成男聲／女聲再抓一次。<br>
+   ・如果節拍明顯不對（例如快一倍），在進階設定填入正確 BPM 再抓一次。<br>
+   ・純數學演算法的準確度約七到八成，建議邊聽上面的原曲邊修正。
+  </div>
+ </div>
+</main>
+
+<script>
+const PLAYER_TEMPLATE = __PLAYER_JSON__;
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const SR=22050,NFFT=4096,HOP=512,HALF=NFFT/2,BINHZ=SR/NFFT;
+const KEYN=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const SHN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const FLATK=new Set(['F','Bb','Eb','Ab','Db','Gb']);
+const SCL=[0,2,4,5,7,9,11],LET='CDEFGAB';
+const sleep=()=>new Promise(r=>setTimeout(r,0));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const frameTime=t=>(t*HOP+NFFT/2)/SR;
+const timeFrame=(s,nF)=>clamp(Math.round((s*SR-NFFT/2)/HOP),0,nF-1);
+function pct(arr,p){const a=Array.from(arr).filter(x=>x>0).sort((x,y)=>x-y);if(!a.length)return 0;return a[clamp(Math.floor(p*a.length),0,a.length-1)]}
+function median(a){if(!a.length)return 0;const s=Array.from(a).sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
+
+// ---------- UI ----------
+KEYN.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent='1='+k;$('#key').appendChild(o)});
+const showv=()=>{$('#cpv').textContent=$('#cpow').value;$('#sensv').textContent=$('#sens').value};
+$('#cpow').oninput=showv;$('#sens').oninput=showv;showv();
+let FILE=null,LAST=null;
+const pickFile=f=>{if(!f)return;FILE=f;$('#drop').firstChild.textContent='🎧 已選擇：'+f.name+'（點這裡可重新選擇）';
+ const a=$('#orig');a.src=URL.createObjectURL(f);a.style.display='block';
+ if(!$('#title').value)$('#title').value=f.name.replace(/\.[^.]+$/,'');$('#go').disabled=false};
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=e=>pickFile(e.target.files[0]);
+$('#drop').ondragover=e=>{e.preventDefault();$('#drop').classList.add('drag')};
+$('#drop').ondragleave=()=>$('#drop').classList.remove('drag');
+$('#drop').ondrop=e=>{e.preventDefault();$('#drop').classList.remove('drag');pickFile(e.dataTransfer.files[0])};
+const setProg=(p,msg)=>{$('#prog').style.width=Math.round(p*100)+'%';if(msg)$('#stage').textContent=msg};
+
+// ---------- 解碼 ----------
+async function decodeFile(file){
+ const ab=await file.arrayBuffer();
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+ const buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+ try{ac.close()}catch(e){}
+ const len=Math.ceil(buf.duration*SR),oc=new OfflineAudioContext(2,len,SR);
+ const src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
+ const out=await oc.startRendering();
+ const L=out.getChannelData(0),R=out.getChannelData(1);
+ let es=0,ed=0;for(let i=0;i<L.length;i+=7){const m=L[i]+R[i],d=L[i]-R[i];es+=m*m;ed+=d*d}
+ return{L,R,dur:buf.duration,mono:ed<es*0.002};
+}
+
+// ---------- FFT ----------
+function makeFFT(n){
+ const lg=Math.log2(n),rev=new Uint32Array(n);
+ for(let i=0;i<n;i++){let r=0;for(let b=0;b<lg;b++)r|=((i>>b)&1)<<(lg-1-b);rev[i]=r}
+ const cs=new Float64Array(n/2),sn=new Float64Array(n/2);
+ for(let i=0;i<n/2;i++){cs[i]=Math.cos(-2*Math.PI*i/n);sn[i]=Math.sin(-2*Math.PI*i/n)}
+ return(re,im)=>{
+  for(let i=0;i<n;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let size=2;size<=n;size<<=1){const h=size>>1,step=n/size;
+   for(let i=0;i<n;i+=size)for(let j=0,k=0;j<h;j++,k+=step){
+    const a=i+j,b=a+h,tr=re[b]*cs[k]-im[b]*sn[k],ti=re[b]*sn[k]+im[b]*cs[k];
+    re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}
+ };
+}
+
+// ---------- 頻譜分析：中央聲道人聲擷取、色度、起音、旋律顯著度 ----------
+async function analyzeSpectra(L,R,opt,prog){
+ const n=L.length,nF=Math.max(1,Math.floor((n-NFFT)/HOP)+1);
+ const fft=makeFFT(NFFT),win=new Float64Array(NFFT);for(let i=0;i<NFFT;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/NFFT);
+ const re=new Float64Array(NFFT),im=new Float64Array(NFFT);
+ const kMax=Math.min(HALF-2,Math.ceil(7500/BINHZ));
+ const cPc=new Int8Array(kMax+2).fill(-1),bPc=new Int8Array(kMax+2).fill(-1),lw=new Float64Array(kMax+2);
+ for(let k=1;k<=kMax;k++){const f=k*BINHZ,pc=((Math.round(69+12*Math.log2(f/440))%12)+12)%12;
+  if(f>=90&&f<=2500)cPc[k]=pc;if(f>=40&&f<=220)bPc[k]=pc;lw[k]=Math.min(1,Math.pow(f/180,1.5))}
+ const MLO=opt.mlo,MHI=opt.mhi,NS=MHI-MLO+1,OFFS=[-0.33,0,0.33],H=6,HW=[];for(let h=0;h<H;h++)HW.push(Math.pow(0.84,h));
+ const hb=new Float32Array(NS*3*H);
+ for(let s=0;s<NS;s++)for(let o=0;o<3;o++)for(let h=0;h<H;h++)hb[(s*3+o)*H+h]=440*Math.pow(2,(MLO+s+OFFS[o]-69)/12)*(h+1)/BINHZ;
+ const sal=new Float32Array(nF*NS),fine=new Float32Array(nF*NS),chroma=new Float32Array(nF*12),bass=new Float32Array(nF*12);
+ const onset=new Float32Array(nF),vonset=new Float32Array(nF);
+ const mix=new Float64Array(kMax+2),voc=new Float64Array(kMax+2),sq=new Float64Array(kMax+2),pm=new Float64Array(kMax+2),pv=new Float64Array(kMax+2);
+ const cp=opt.cpow;
+ for(let t=0;t<nF;t++){
+  const off=t*HOP;
+  for(let i=0;i<NFFT;i++){re[i]=L[off+i]*win[i];im[i]=R[off+i]*win[i]}
+  fft(re,im);
+  for(let k=0;k<=kMax;k++){
+   const nk=(NFFT-k)%NFFT,Xr=re[k],Xi=im[k],Yr=re[nk],Yi=im[nk];
+   const Lr=(Xr+Yr)/2,Li=(Xi-Yi)/2,Rr=(Xi+Yi)/2,Ri=-(Xr-Yr)/2;
+   const m=Math.hypot((Lr+Rr)/2,(Li+Ri)/2),sd=Math.hypot((Lr-Rr)/2,(Li-Ri)/2);
+   const c=cp>0?Math.pow(m/(m+sd+1e-12),cp):1;
+   mix[k]=m;voc[k]=m*c;sq[k]=Math.sqrt(m*c)*lw[k];
+  }
+  let fl=0,vf=0;
+  for(let k=1;k<=kMax;k++){
+   const lm=Math.log(1+100*mix[k]),d=lm-pm[k];if(d>0&&k*BINHZ<5000)fl+=d;pm[k]=lm;
+   const f=k*BINHZ;if(f>=150&&f<=3000){const lv=Math.log(1+100*voc[k]),dv=lv-pv[k];if(dv>0)vf+=dv;pv[k]=lv}
+   if(cPc[k]>=0){const acc=cp>0?Math.max(0,mix[k]-0.7*voc[k]):mix[k];chroma[t*12+cPc[k]]+=Math.sqrt(acc+0.3*mix[k])}
+   if(bPc[k]>=0)bass[t*12+bPc[k]]+=Math.sqrt(mix[k]);
+  }
+  onset[t]=fl;vonset[t]=vf;
+  for(let s=0;s<NS;s++){
+   let best=0,bo=1;
+   for(let o=0;o<3;o++){let sum=0;const base=(s*3+o)*H;
+    for(let h=0;h<H;h++){const b=hb[base+h];if(b>=kMax-1)break;const i0=b|0,a=sq[i0],c2=sq[i0+1];sum+=HW[h]*(a>c2?a:c2)}
+    if(sum>best){best=sum;bo=o}}
+   sal[t*NS+s]=best;fine[t*NS+s]=MLO+s+OFFS[bo];
+  }
+  if(t%150===0){prog(t/nF);await sleep()}
+ }
+ return{nF,NS,MLO,sal,fine,chroma,bass,onset,vonset};
+}
+
+// ---------- 旋律追蹤（Viterbi 平滑） ----------
+function trackMelody(A,sens){
+ const{nF,NS,sal}=A,U=NS,S=NS+1,fmax=new Float32Array(nF);
+ for(let t=0;t<nF;t++){let m=0;for(let s=0;s<NS;s++)if(sal[t*NS+s]>m)m=sal[t*NS+s];fmax[t]=m}
+ const peak=Math.max(1e-9,pct(fmax,0.85)),T=(peak*0.42)/sens,pen=new Float64Array(NS);for(let d=0;d<NS;d++)pen[d]=0.30*Math.min(d,12);
+ let prev=new Float64Array(S),cur=new Float64Array(S);const bk=new Int16Array(nF*S),em=new Float64Array(S);
+ const emit=t=>{const v=clamp((fmax[t]-0.6*T)/(0.9*T),0,1);for(let s=0;s<NS;s++){const r=fmax[t]>0?sal[t*NS+s]/fmax[t]:0;em[s]=Math.log(v*r*r+1e-4)}em[U]=Math.log(1-v+1e-4)};
+ emit(0);for(let s=0;s<S;s++)prev[s]=em[s];
+ for(let t=1;t<nF;t++){
+  emit(t);
+  for(let i=0;i<NS;i++){let best=prev[U]-1.2,bj=U;for(let j=0;j<NS;j++){const v=prev[j]-pen[i>j?i-j:j-i];if(v>best){best=v;bj=j}}cur[i]=best+em[i];bk[t*S+i]=bj}
+  {let best=prev[U],bj=U;for(let j=0;j<NS;j++){const v=prev[j]-1.2;if(v>best){best=v;bj=j}}cur[U]=best+em[U];bk[t*S+U]=bj}
+  const tmp=prev;prev=cur;cur=tmp;
+ }
+ const state=new Int16Array(nF);let b=0;for(let s=1;s<S;s++)if(prev[s]>prev[b])b=s;
+ for(let t=nF-1;t>=0;t--){state[t]=b;b=bk[t*S+b]}
+ return{state,NS};
+}
+
+// ---------- 音符切分 ----------
+function segmentNotes(A,trk,diat){
+ const{nF,fine,vonset}=A,{state,NS}=trk,W=12,peak=new Uint8Array(nF);
+ for(let t=1;t<nF-1;t++){let s=0,s2=0,c=0;for(let k=Math.max(0,t-W);k<=Math.min(nF-1,t+W);k++){s+=vonset[k];s2+=vonset[k]*vonset[k];c++}
+  const m=s/c,sd=Math.sqrt(Math.max(0,s2/c-m*m));if(vonset[t]>m+1.4*sd&&vonset[t]>=vonset[t-1]&&vonset[t]>=vonset[t+1])peak[t]=1}
+ const minF=4;let segs=[],s0=-1,st=-1;
+ for(let t=0;t<=nF;t++){const cs=t<nF?state[t]:NS;
+  if(s0>=0&&(cs!==st||(peak[t]&&t-s0>=minF*2))){segs.push({a:s0,b:t,st,re:!!peak[t]&&cs===st});s0=-1}
+  if(s0<0&&cs<NS){s0=t;st=cs}}
+ let out=[];for(const g of segs){const p=out[out.length-1];if(g.b-g.a<minF&&p&&p.b===g.a&&Math.abs(p.st-g.st)<=2){p.b=g.b;continue}out.push(g)}
+ const out2=[];for(let i=out.length-1;i>=0;i--){const g=out[i],nx=out2[out2.length-1];
+  if(g.b-g.a<minF){if(nx&&nx.a===g.b&&Math.abs(nx.st-g.st)<=2){nx.a=g.a}continue}out2.push(g)}
+ out2.reverse();
+ const snap=vals=>{let core=vals;if(vals.length>=5){const tr=Math.max(1,Math.floor(vals.length*0.18));core=vals.slice(tr,vals.length-tr)}
+  const med=median(core),lo=Math.floor(med),hi=Math.ceil(med);if(lo===hi||!diat)return Math.round(med);
+  const cl=Math.abs(med-lo)-(diat.has(((lo%12)+12)%12)?0.16:0),ch=Math.abs(med-hi)-(diat.has(((hi%12)+12)%12)?0.16:0);return cl<=ch?lo:hi};
+ const notes=[];
+ for(const g of out2){const v=[];for(let t=g.a;t<g.b;t++)v.push(fine[t*NS+state[t]]);
+  const m=snap(v),p=notes[notes.length-1],st=frameTime(g.a)-HOP/(2*SR),en=frameTime(g.b-1)+HOP/(2*SR);
+  if(p&&p.midi===m&&Math.abs(p.end-st)<0.03&&!g.re){p.end=en;continue}
+  notes.push({start:st,end:en,midi:m})}
+ return notes;
+}
+
+// ---------- 節拍追蹤 ----------
+function beatTrack(onset,nF,bpmOv,dur){
+ const fps=SR/HOP,o=new Float64Array(nF),W=Math.round(fps*0.3),ps=new Float64Array(nF+1);
+ for(let t=0;t<nF;t++)ps[t+1]=ps[t]+onset[t];
+ for(let t=0;t<nF;t++){const a=Math.max(0,t-W),b=Math.min(nF,t+W+1);o[t]=Math.max(0,onset[t]-(ps[b]-ps[a])/(b-a))}
+ let sd=0;for(let t=0;t<nF;t++)sd+=o[t]*o[t];sd=Math.sqrt(sd/nF)+1e-9;for(let t=0;t<nF;t++)o[t]/=sd;
+ let P;
+ if(bpmOv>0)P=fps*60/bpmOv;else{
+  const lmin=Math.floor(fps*60/180),lmax=Math.ceil(fps*60/55),ac=new Float64Array(lmax+3);
+  for(let lag=lmin-1;lag<=lmax+1;lag++){let s=0;for(let t=0;t+lag<nF;t++)s+=o[t]*o[t+lag];ac[lag]=s/Math.max(1,nF-lag)}
+  let best=-1,bl=lmin;for(let lag=lmin;lag<=lmax;lag++){const bpm=60*fps/lag,w=Math.exp(-0.5*Math.pow(Math.log2(bpm/110)/0.9,2)),sc=ac[lag]*w;if(sc>best){best=sc;bl=lag}}
+  const a=ac[bl-1],b=ac[bl],c=ac[bl+1],den=a-2*b+c,d=den?(a-c)/(2*den):0;P=bl+(Math.abs(d)<1?d:0);
+ }
+ const score=new Float64Array(nF),bk=new Int32Array(nF).fill(-1);
+ for(let t=0;t<nF;t++){const lo=Math.max(0,t-Math.round(2*P)),hi=t-Math.round(P/2);let best=-Infinity,bj=-1;
+  for(let u=lo;u<=hi;u++){const v=score[u]-100*Math.pow(Math.log((t-u)/P),2);if(v>best){best=v;bj=u}}
+  score[t]=o[t]+(bj>=0?best:0);bk[t]=bj}
+ let e=nF-1;for(let t=Math.max(0,nF-1-Math.round(P));t<nF;t++)if(score[t]>score[e])e=t;
+ const fr=[];for(let t=e;t>=0;t=bk[t])fr.push(t);fr.reverse();
+ let bt=fr.map(frameTime);
+ const dt=bt.length>=4?median(bt.slice(1).map((x,i)=>x-bt[i])):P/fps;
+ if(!bt.length)bt=[0];
+ while(bt[0]-dt>=0)bt.unshift(bt[0]-dt);
+ while(bt[bt.length-1]+dt<=dur+dt*0.5)bt.push(bt[bt.length-1]+dt);
+ return{beats:bt,bpm:Math.round(60/dt)};
+}
+function beatChroma(A,a,b){const{nF,chroma}=A,fa=timeFrame(a,nF),fb=Math.max(fa+1,timeFrame(b,nF));const v=new Float64Array(12);
+ for(let t=fa;t<fb&&t<nF;t++)for(let c=0;c<12;c++)v[c]+=chroma[t*12+c];let n=0;for(let c=0;c<12;c++)n+=v[c]*v[c];n=Math.sqrt(n)+1e-9;for(let c=0;c<12;c++)v[c]/=n;return v}
+function downbeatPhase(A,bt,bpb){
+ const bc=[];for(let i=0;i<bt.length-1;i++)bc.push(beatChroma(A,bt[i],bt[i+1]));
+ const sc=new Array(bpb).fill(0);
+ for(let i=1;i<bc.length;i++){let d=0;for(let c=0;c<12;c++)d+=(bc[i][c]-bc[i-1][c])**2;sc[i%bpb]+=Math.sqrt(d)}
+ let best=0,bv=-1;for(let p=0;p<bpb;p++){const v=sc[p]+(bpb===4?0.35*sc[(p+2)%4]:0);if(v>bv){bv=v;best=p}}
+ return best;
+}
+function makeBars(bt,phase,bpb,dur,bpm){
+ const dt=60/bpm,bars=[];let i=phase;
+ if(i>0&&bt[i]>0.35)bars.push([Math.max(0,bt[i]-bpb*dt),bt[i]]);
+ while(i+bpb<bt.length){if(bt[i]>=dur-0.15)break;bars.push([bt[i],bt[i+bpb]]);i+=bpb}
+ if(i<bt.length&&bt[i]<dur-0.25)bars.push([bt[i],bt[i]+bpb*dt]);
+ return bars;
+}
+
+// ---------- 調性與和弦 ----------
+function detectKeyChords(A,bars,melMidis,keyOv,bpb){
+ const{nF,chroma,bass}=A,g=new Float64Array(12);
+ for(let t=0;t<nF;t++)for(let c=0;c<12;c++)g[c]+=chroma[t*12+c];
+ let gs=0;for(let c=0;c<12;c++)gs+=g[c];for(let c=0;c<12;c++)g[c]/=gs||1;
+ const v=new Float64Array(12);melMidis.forEach(m=>v[((m%12)+12)%12]++);const vs=v.reduce((a,b)=>a+b,0);
+ const comb=g.map((x,i)=>vs?0.78*x+0.22*v[i]/vs:x),sw=[1.35,0,0.95,0,1.15,1.0,0,1.25,0,1.25,0,0.9];
+ let bk=0,bs=-1;for(let r=0;r<12;r++){let s=0;for(let p=0;p<12;p++)s+=comb[p]*sw[(p-r+12)%12];if(s>bs){bs=s;bk=r}}
+ const key=keyOv||KEYN[bk],kp=KEYN.indexOf(key),names=FLATK.has(key)?FLN:SHN,diat=new Set(SCL.map(s=>(kp+s)%12));
+ const Q=[['',[0,4,7],0],['m',[0,3,7],0],['7',[0,4,7,10],-0.05],['m7',[0,3,7,10],-0.04],['maj7',[0,4,7,11],-0.05],['sus4',[0,5,7],-0.07]];
+ const tpl=[];for(let r=0;r<12;r++)for(const[q,iv,pen]of Q){const vec=new Float64Array(12),pcs=iv.map(i=>(r+i)%12);
+  pcs.forEach((p,ix)=>vec[p]=ix===0?1.15:(ix<3?1:0.75));let n=0;for(const x of vec)n+=x*x;n=Math.sqrt(n);for(let c=0;c<12;c++)vec[c]/=n;
+  tpl.push({name:names[r]+q,root:r,vec,prior:pen+(pcs.slice(0,3).every(p=>diat.has(p))?0.075:-0.03)})}
+ const segDef=bpb===4?[[0,0.5,0],[0.5,1,8]]:[[0,1,0]],obs=[];
+ for(const[b0,b1]of bars)for(const[fa,fb,slot]of segDef){
+  const a=b0+(b1-b0)*fa,b=b0+(b1-b0)*fb,ta=timeFrame(a,nF),tb=Math.max(ta+1,timeFrame(b,nF));
+  const cv=new Float64Array(12),bv=new Float64Array(12);
+  for(let t=ta;t<tb&&t<nF;t++)for(let c=0;c<12;c++){cv[c]+=chroma[t*12+c];bv[c]+=bass[t*12+c]}
+  let e=0,n1=0,n2=0;for(let c=0;c<12;c++){e+=cv[c];n1+=cv[c]*cv[c];n2+=bv[c]*bv[c]}
+  n1=Math.sqrt(n1)+1e-9;n2=Math.sqrt(n2)+1e-9;for(let c=0;c<12;c++){cv[c]/=n1;bv[c]/=n2}
+  obs.push({cv,bv,e:e/Math.max(1,tb-ta),slot})}
+ const nS=obs.length,nC=tpl.length;if(!nS)return{key,diat,barChords:bars.map(()=>({}))};
+ let dp=new Float64Array(nC);const back=new Int32Array(nS*nC),emit=new Float64Array(nC);
+ for(let t=0;t<nS;t++){
+  const{cv,bv}=obs[t];for(let c=0;c<nC;c++){let s=0;for(let k=0;k<12;k++)s+=cv[k]*tpl[c].vec[k];emit[c]=s+bv[tpl[c].root]*0.14+tpl[c].prior}
+  if(t===0){for(let c=0;c<nC;c++)dp[c]=emit[c];continue}
+  let bp=0;for(let c=1;c<nC;c++)if(dp[c]>dp[bp])bp=c;const bvv=dp[bp],nd=new Float64Array(nC);
+  for(let c=0;c<nC;c++){const sv=dp[c]+0.14;if(sv>=bvv){nd[c]=sv+emit[c];back[t*nC+c]=c}else{nd[c]=bvv+emit[c];back[t*nC+c]=bp}}
+  dp=nd}
+ const path=new Array(nS);let b=0;for(let c=1;c<nC;c++)if(dp[c]>dp[b])b=c;
+ for(let t=nS-1;t>=0;t--){path[t]=b;b=back[t*nC+b]}
+ const med=median(obs.map(o=>o.e))+1e-9,per=segDef.length,barChords=[];
+ for(let i=0;i<bars.length;i++){const d={};let prevName=null;
+  for(let j=0;j<per;j++){const k=i*per+j,nm=tpl[path[k]].name;
+   if(j===0){if(obs[k].e>med*0.12){d[obs[k].slot]=nm;prevName=nm}}
+   else if(nm!==prevName&&obs[k].e>med*0.18)d[obs[k].slot]=nm}
+  barChords.push(d)}
+ return{key,diat,barChords};
+}
+
+// ---------- 量化到小節 ----------
+function quantize(notes,bars,barChords,bpb){
+ const BS=bpb*4,ms=[];
+ bars.forEach(([b0,b1],bi)=>{
+  const ss=Math.max(0.05,b1-b0)/BS,sn={};
+  for(const n of notes){
+   if(n.end<=b0+ss*0.35||n.start>=b1-ss*0.35)continue;
+   const os=Math.max(b0,n.start),oe=Math.min(b1,n.end);if(oe-os<ss*0.42)continue;
+   const rs=(os-b0)/ss,se=Math.round(rs/2)*2,s16=Math.round(rs);let slot=clamp(Math.abs(rs-se)<=0.34?se:s16,0,BS-1);
+   const r2=(oe-b0)/ss,ee=Math.round(r2/2)*2,e16=Math.round(r2),es=Math.abs(r2-ee)<=0.34?ee:e16;
+   const ln=clamp(es-slot,1,BS-slot),c={slot,len:ln,midi:n.midi,lyric:'',attack:n.start>=b0-ss*0.5};
+   if(!sn[slot]||c.len>sn[slot].len)sn[slot]=c}
+  const ev=Object.keys(sn).map(Number).sort((a,b)=>a-b).map(k=>sn[k]);
+  for(let k=0;k<ev.length-1;k++)if(ev[k].slot+ev[k].len>ev[k+1].slot)ev[k].len=Math.max(1,ev[k+1].slot-ev[k].slot);
+  const mg=[];for(const e of ev){const p=mg[mg.length-1];if(p&&p.midi===e.midi&&!e.attack&&p.slot+p.len===e.slot){p.len+=e.len}else mg.push(e)}
+  for(let k=0;k<mg.length-1;k++)if(mg[k+1].slot-(mg[k].slot+mg[k].len)===1)mg[k].len++;
+  if(mg.length&&BS-(mg[mg.length-1].slot+mg[mg.length-1].len)===1)mg[mg.length-1].len++;
+  ms.push({chords:barChords[bi]||{},events:mg})});
+ for(let i=1;i<ms.length;i++){const f=ms[i].events[0],pv=ms[i-1].events[ms[i-1].events.length-1];
+  if(f&&pv&&f.slot===0&&!f.attack&&pv.midi===f.midi&&pv.slot+pv.len===BS){pv.slur_open=true;f.slur_close=true}}
+ const has=m=>m.events.some(e=>e.midi!=null);
+ let a=ms.findIndex(has),z=-1;for(let i=ms.length-1;i>=0;i--)if(has(ms[i])){z=i;break}
+ if(a<0)return ms.slice(0,4);
+ const out=ms.slice(Math.max(0,a-2),Math.min(ms.length,z+2));
+ if(out.length&&out[0].events[0]&&out[0].events[0].slur_close)out[0].events[0].slur_close=false;
+ return out;
+}
+
+// ---------- 轉成簡譜語法 ----------
+function chooseTonic(midis,key){
+ const pc=KEYN.indexOf(key);if(!midis.length)return pc<=5?60+pc:48+pc;
+ const med=median(midis);let bt=60+pc,bc=1e9;
+ for(const ob of[36,48,60,72]){const t=ob+pc,hi=midis.filter(m=>m>=t+12).length,d2=midis.filter(m=>m>=t+24).length,lo=midis.filter(m=>m<t).length;
+  const c=Math.abs(med-t-4.5)*0.6+hi/midis.length*1.8+lo/midis.length*1.1+d2*4;if(c<bc){bc=c;bt=t}}
+ return bt;
+}
+function midiToJp(midi,key,T){
+ midi=Math.round(midi);const rel=midi-T,os=Math.floor(rel/12),semi=rel-12*os,flat=FLATK.has(key);
+ const marks=os>0?"'".repeat(os):','.repeat(-os),dia={0:1,2:2,4:3,5:4,7:5,9:6,11:7};
+ if(dia[semi]!==undefined)return['',String(dia[semi]),marks];
+ const pr={1:[['#',1],['b',2]],3:[['#',2],['b',3]],6:[['#',4],['b',5]],8:[['#',5],['b',6]],10:[['#',6],['b',7]]}[semi];
+ const cost=([a,d])=>{const li=LET.indexOf(key[0])+(d-1),ov=Math.floor(T/12)-1+Math.floor(li/7)+os,alt=midi-((ov+1)*12+SCL[li%7]);return Math.abs(alt)+(((a==='b')!==flat)?0.1:0)};
+ const p=cost(pr[0])<=cost(pr[1])?pr[0]:pr[1];return[p[0],String(p[1]),marks];
+}
+const SUF={4:'',3:'_.',2:'_',1:'='};
+const pieces=n=>{if(SUF[n]!==undefined)return[n];const o=[];let r=n;for(const s of[4,3,2,1])while(r>=s){o.push(s);r-=s}return o};
+const cleanLy=s=>(s||'').replace(/[{}\[\]()\s|]+/g,'');
+function buildSrc(ms,key,T,bpb){
+ const BS=bpb*4,lines=[];let cur=['K:'+key];if(bpb!==4)cur.push('T:'+bpb+'/4');let lastCh=null;
+ const REST=()=>({midi:null,lyric:'',open:false,close:false});
+ ms.forEach((m,mi)=>{
+  const ch=m.chords||{},grid=new Array(BS).fill(null);
+  m.events.slice().sort((a,b)=>a.slot-b.slot).forEach(e=>{const s=clamp(e.slot,0,BS-1),ln=clamp(e.len,1,BS-s);
+   grid[s]={midi:e.midi,lyric:cleanLy(e.lyric),open:!!e.slur_open,close:!!e.slur_close};for(let k=s+1;k<s+ln;k++)grid[k]='C'});
+  let act=false;for(let k=0;k<BS;k++){if(grid[k]===null){grid[k]=REST();act=false}else if(grid[k]==='C'){if(!act)grid[k]=REST()}else act=grid[k].midi!=null}
+  for(let b=0;b<bpb;b++){
+   const b0=b*4,b1=b0+4,parts=[];let pos=b0;
+   while(pos<b1){
+    const cell=grid[pos],isRest=cell!=='C'&&cell.midi==null;let sl=1;
+    while(pos+sl<b1){const nx=grid[pos+sl],can=nx==='C'||(isRest&&nx!=='C'&&nx.midi==null&&!nx.lyric);if(!can)break;if(ch[pos+sl]!==undefined&&ch[pos+sl]!==lastCh)break;sl++}
+    let chH=null;if(ch[pos]!==undefined&&ch[pos]!==lastCh){chH=ch[pos];lastCh=chH}
+    const pc=pieces(sl);
+    pc.forEach((pl,pi)=>{const pre=(pi===0&&chH)?'['+chH+']':'',suf=SUF[pl];
+     if(cell==='C'||pi>0)parts.push(pre+'-'+suf);
+     else if(cell.midi==null)parts.push(pre+'0'+suf);
+     else{const[acc,d,o]=midiToJp(cell.midi,key,T);parts.push((cell.open?'(':'')+pre+acc+d+o+suf+(cell.lyric?'{'+cell.lyric+'}':''))}});
+    if(cell!=='C'&&cell.midi!=null&&cell.close)parts[parts.length-1]+=')';
+    pos+=sl}
+   cur.push(parts.join(''))}
+  cur.push(mi===ms.length-1?'||':'|');
+  if((mi+1)%4===0&&mi<ms.length-1){lines.push(cur.join(' '));cur=[]}
+ });
+ if(cur.length)lines.push(cur.join(' '));
+ return lines.join('\n');
+}
+
+// ---------- 主流程 ----------
+async function run(){
+ const btn=$('#go');btn.disabled=true;$('#resultcard').style.display='none';
+ try{
+  setProg(0.01,'正在讀取並解碼音樂檔…');await sleep();
+  const D=await decodeFile(FILE);
+  if(D.dur>600)throw new Error('檔案超過 10 分鐘，請剪短後再試');
+  const rg=$('#range').value,[mlo,mhi]=rg==='male'?[40,74]:rg==='female'?[50,86]:[43,84];
+  const bpb=+$('#bpb').value,sens=+$('#sens').value,cpow=D.mono?0:+$('#cpow').value;
+  setProg(0.05,D.mono?'單聲道音檔：略過人聲擷取，直接分析頻譜…':'正在擷取中央人聲並分析頻譜…');
+  const A=await analyzeSpectra(D.L,D.R,{mlo,mhi,cpow},p=>setProg(0.05+0.7*p));
+  setProg(0.78,'正在追蹤主旋律音高…');await sleep();
+  const trk=trackMelody(A,sens);
+  setProg(0.84,'正在偵測節拍與小節…');await sleep();
+  const{beats,bpm}=beatTrack(A.onset,A.nF,+$('#bpm').value||0,D.dur);
+  const phase=downbeatPhase(A,beats,bpb),bars=makeBars(beats,phase,bpb,D.dur,bpm);
+  setProg(0.9,'正在辨識調性與和弦…');await sleep();
+  const rough=segmentNotes(A,trk,null);
+  const KC=detectKeyChords(A,bars,rough.map(n=>n.midi),$('#key').value,bpb);
+  const notes=segmentNotes(A,trk,KC.diat);
+  setProg(0.96,'正在排版四種樂譜…');await sleep();
+  const ms=quantize(notes,bars,KC.barChords,bpb);
+  const toks=($('#lyrics').value||'').match(/[\u4e00-\u9fff]|[A-Za-z0-9']+/g)||[];let li=0;
+  if(toks.length)for(const m of ms)for(const e of m.events)if(e.midi!=null&&!e.slur_close&&li<toks.length)e.lyric=toks[li++];
+  const all=[];ms.forEach(m=>m.events.forEach(e=>{if(e.midi!=null)all.push(e.midi)}));
+  const T=chooseTonic(all,KC.key),src=buildSrc(ms,KC.key,T,bpb);
+  const title=($('#title').value||FILE.name.replace(/\.[^.]+$/,'')).trim(),artist=$('#artist').value.trim(),sk='auto'+Date.now();
+  const song={id:sk,title:title+' 簡譜',h1:title,credit:artist?'演唱：'+artist:'',foot:'由「自動抓譜工具（獨立版）」以純數學演算法自動產生，建議對照原曲微調。',
+   src,tempo:bpm,file:title+' 簡譜',store:sk,aokey:'ao_'+sk,inst:'guitar',TONIC:T};
+  LAST={song,html:buildPlayer(song)};
+  $('#player').srcdoc=LAST.html;
+  $('#info').textContent='✅ 完成：1='+KC.key+'｜'+bpm+' BPM｜'+ms.length+' 小節｜'+all.length+' 個音';
+  $('#resultcard').style.display='block';setProg(1,'完成！可以在下方播放器檢視、試聽與修改。');
+  $('#resultcard').scrollIntoView({behavior:'smooth'});
+ }catch(e){console.error(e);setProg(0,'❌ 發生錯誤：'+(e&&e.message||e)+'（若是 M4A／FLAC 無法讀取，請改用 MP3 或 WAV）')}
+ btn.disabled=false;
+}
+function buildPlayer(song){
+ const tag='<script type="application/json" id="songdata">',i=PLAYER_TEMPLATE.lastIndexOf(tag)+tag.length,j=PLAYER_TEMPLATE.indexOf('</'+'script>',i);
+ return PLAYER_TEMPLATE.slice(0,i)+JSON.stringify(song).replace(/</g,'\\u003c')+PLAYER_TEMPLATE.slice(j);
+}
+$('#go').onclick=run;
+$('#dl').onclick=()=>{if(!LAST)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([LAST.html],{type:'text/html'}));a.download=LAST.song.file+'.html';document.body.appendChild(a);a.click();a.remove()};
+$('#newtab').onclick=()=>{if(!LAST)return;window.open(URL.createObjectURL(new Blob([LAST.html],{type:'text/html'})),'_blank')};
+$('#copysrc').onclick=async()=>{if(!LAST)return;try{await navigator.clipboard.writeText(LAST.song.src);$('#copysrc').textContent='✅ 已複製'}catch(e){prompt('請手動複製：',LAST.song.src)}setTimeout(()=>$('#copysrc').textContent='📋 複製簡譜原始碼',1500)};
+})();
+</script>
+</body>
+</html>
