@@ -322,14 +322,19 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <label id="uoctw" style="display:none">烏克八度 <select id="uoct"><option value="auto">自動</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
  <button id="editbtn" type="button">✎ 點音編輯</button>
+ <button id="undo" type="button" title="復原上一步譜的修改（Ctrl／⌘＋Z）" disabled>↶ 復原</button><button id="redo" type="button" title="重做（Ctrl／⌘＋Shift＋Z）" disabled>↷ 重做</button>
+ <button id="reset" type="button" title="捨棄這台裝置上對這首歌的所有修改，回到網站上的原譜">回到原譜</button>
  <button id="tog">文字原始碼</button>
- <button id="save">另存檔案</button>
+ <button id="save" title="下載一個可離線開啟的 HTML 檔（含目前的修改）。注意：檔案裡的歌譜沒有加密。">另存檔案</button>
  <button id="prt">列印／存 PDF</button>
 </div>
 <div id="tip" style="display:none;background:#fff8e1;border-bottom:1px solid #e0c060;padding:8px 12px;font-size:14px;position:fixed;left:0;right:0;bottom:0;z-index:20">沒有出現列印畫面嗎？請用 <b>Safari</b> 開啟這個網頁（其他 App 內建的瀏覽器常常不能列印），再點網址列旁的「分享」按鈕 →「列印」；在列印預覽上用兩指放大，就能存成 PDF。<button onclick="this.parentNode.style.display='none'">知道了</button>
 </div>
 <div id="audioopts">播放：<label><input type="checkbox" data-k="met">節拍器（含一小節預備拍）</label><label>旋律音色 <select data-k="mi"><option value="0">鋼琴</option><option value="40">小提琴</option><option value="48">弦樂團</option></select></label><label>伴奏樂器 <select id="accinst"><option value="piano">鋼琴</option><option value="guitar">吉他</option><option value="strings">弦樂團</option></select></label><label>伴奏節奏 <select id="accstyle"></select></label><label>旋律音量 <input type="range" data-k="mv" min="0" max="150" step="5"><span id="mvv"></span></label><label>伴奏音量 <input type="range" data-k="av" min="0" max="150" step="5"><span id="avv"></span></label><div id="acccustom">自訂節奏（8 格＝一小節的 8 個八分音符）：<input id="accpat" size="12" autocomplete="off"><small>下／上＝下刷／上刷　和＝整個和弦　低＝低音　五＝低音的五度　1 3 5 7＝和弦的第 1、3、5、7 音　8＝高八度根音　-＝延長　0＝休止</small></div></div>
 <div id="audio"></div>
+<div id="stale" style="display:none;background:#fff3e0;border-bottom:1px solid #ffb74d;padding:10px 14px;font-size:15px;line-height:1.6">網站上的這首歌已經更新過，你先前在這台裝置上的修改<b>目前沒有套用</b>，畫面上是網站的新版本。
+ <button type="button" id="staleApply">改用我先前的修改</button> <button type="button" id="staleDrop">捨棄先前的修改</button> <button type="button" id="staleLater">先不決定（下次開啟再問）</button>
+ <div style="font-size:13px;color:#6d4c41">「改用我先前的修改」會用你修改過的舊版整份取代網站新版；想保留兩份，可以先按「另存檔案」存下新版。</div></div>
 <div id="loading" style="text-align:center;color:#666;padding:60px 0;font-size:18px">載入歌譜中…</div>
 <div id="paper">
  <h1 contenteditable id="ttl"></h1>
@@ -363,7 +368,8 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
   <span style="display:flex;gap:4px"><button type="button" id="npPrev">← 前一音</button><button type="button" id="npNext">下一音 →</button></span>
   <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDel" class="danger">刪除</button></span>
  </div>
- <div class="np-tip">快捷鍵：<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 切換　<code>↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
+ <div id="npMsg" style="display:none;font-size:12.5px;color:#e65100;margin:2px 0 4px"></div>
+ <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 切換　<code>↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
 </div>
 <script src="lib/abcjs.js"></script>
 <script type="text/plain" id="src"></script>
@@ -536,9 +542,42 @@ function render(){PDYN=[];HAIRS=[];HOPEN=null;
   }
  }
 }
-function store(){ta.value=src;try{localStorage.setItem(SONG.store,JSON.stringify({base:srcEl.textContent.trim(),src}))}catch(e){}}
+/* ===== 本機保存、復原／重做（2026-12 修改） =====
+   localStorage[STORE] = {base, src, baseMeta, meta}
+   base／baseMeta：存檔當時網站上的原譜與標題資料，用來判斷網站是否更新過
+   src／meta：這台裝置上修改後的簡譜原始碼與標題、說明、頁尾 */
+const STORE=SONG.store||('song:'+(SONG.id||SONG.title||''));
+const BASE=srcEl.textContent.trim();
+const META_EL={h1:$('#ttl'),credit:$('#credit'),foot:$('#foot')};
+const BASE_META={h1:(SONG.h1||SONG.title||'').trim(),credit:(SONG.credit||'').trim(),foot:(SONG.foot||'').replace(/\n+$/,'')};
+function getMeta(){return{h1:META_EL.h1.textContent.trim(),credit:META_EL.credit.textContent.trim(),foot:META_EL.foot.innerText.replace(/\n+$/,'')}}
+function setMeta(m){if(!m)return;for(const k in META_EL)if(typeof m[k]==='string')META_EL[k].textContent=m[k]}
+const sameMeta=(a,b)=>!!a&&!!b&&a.h1===b.h1&&a.credit===b.credit&&a.foot===b.foot;
+function saveLocal(){try{localStorage.setItem(STORE,JSON.stringify({base:BASE,src,baseMeta:BASE_META,meta:getMeta()}))}catch(e){}}
+let HIST=[],FUT=[],PREV=src,LASTT=0,LASTKIND='';
+function updUR(){$('#undo').disabled=!HIST.length;$('#redo').disabled=!FUT.length}
+/* kind：連續打字（'type'）在 1 秒內合併成一步復原 */
+function store(kind){
+ ta.value=src;
+ if(src!==PREV){
+  const now=Date.now();
+  if(!(kind==='type'&&LASTKIND==='type'&&now-LASTT<1000)){HIST.push(PREV);if(HIST.length>300)HIST.shift()}
+  FUT=[];PREV=src;LASTT=now;LASTKIND=kind||'';updUR();
+ }
+ saveLocal();
+}
+function afterJump(){PREV=src;LASTKIND='';ta.value=src;saveLocal();render();updUR();if(locNote(SEL_LOC))syncPop();else closePop()}
+function undo(){if(!HIST.length)return;FUT.push(src);src=HIST.pop();afterJump()}
+function redo(){if(!FUT.length)return;HIST.push(src);src=FUT.pop();afterJump()}
 function commit(){const f=[...document.querySelectorAll('.ch')],k=f.indexOf(document.activeElement);src=ser(model);store();render();if(k>=0)document.querySelectorAll('.ch')[k].focus()}
-ta.oninput=()=>{src=ta.value;try{localStorage.setItem(SONG.store,JSON.stringify({base:srcEl.textContent.trim(),src}))}catch(e){};render()};
+ta.oninput=()=>{src=ta.value;store('type');render()};
+/* 標題、作者說明、頁尾：修改即存本機；Enter 不換行（頁尾除外）、貼上只取純文字 */
+for(const k in META_EL){const e=META_EL[k];
+ e.addEventListener('input',saveLocal);
+ e.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&k!=='foot'){ev.preventDefault();e.blur()}});
+ e.addEventListener('paste',ev=>{ev.preventDefault();const t=(ev.clipboardData||window.clipboardData).getData('text');document.execCommand('insertText',false,k==='foot'?t:t.replace(/\s*\n\s*/g,' '))});
+}
+META_EL.foot.style.whiteSpace='pre-wrap';
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],KEYN=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const IDX={};SH.forEach((n,i)=>IDX[n]=i);FL.forEach((n,i)=>IDX[n]=i);
 const FLATKEYS=new Set(['F','Bb','Eb','Ab','Db','Gb']);
@@ -559,8 +598,35 @@ $('#tog').onclick=()=>{const e=$('#edit');e.style.display=e.style.display==='blo
 /* ===== 視覺化點音編輯面板 ===== */
 let EDIT_MODE=false,SEL_LOC=null;
 const npPop=document.getElementById('notePop'),npBtn=document.getElementById('editbtn');
-{const pb=document.getElementById('npPitch');['0','1','2','3','4','5','6','7','-'].forEach(d=>{const b=document.createElement('button');b.type='button';b.dataset.d=d;b.textContent=d==='-'?'–':d;b.onclick=()=>editCur(n=>{n.d=d;if(d==='0'||d==='-'){n.o='';n.acc=''}});pb.appendChild(b)})}
+{const pb=document.getElementById('npPitch');['0','1','2','3','4','5','6','7','-'].forEach(d=>{const b=document.createElement('button');b.type='button';b.dataset.d=d;b.textContent=d==='-'?'–':d;b.onclick=()=>setDigit(d);pb.appendChild(b)})}
 function locNote(loc){if(!loc)return null;const [li,wi,ni]=loc.split(':').map(Number);const w=(model[li]||[])[wi];return w&&w.notes&&w.notes[ni]?{li,wi,ni,w,n:w.notes[ni]}:null}
+/* ===== 固定調模式的編輯換算（2026-12 修改） =====
+   原譜一律以首調儲存。固定調模式時，面板顯示與輸入的是固定調（以 C 為 1）的音，
+   寫回前依該音所在的調（含轉調）換回首調的級數、升降與八度。 */
+function keyAt(li,wi){let k=keys()[0]||'C';for(let i=0;i<=li;i++){const L=model[i]||[];for(let j=0;j<L.length&&(i<li||j<wi);j++)if(L[j].key)k=L[j].key}return k}
+const LET_SEMI=[0,2,4,5,7,9,11],MAJ=[0,2,4,5,7,9,11],KEY_IX={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+const accOf=a=>a==='#'||a==='♯'?1:a==='b'||a==='♭'?-1:0;
+const octOf=o=>[...(o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0);
+const octStr=v=>v>0?"'".repeat(Math.min(3,v)):",".repeat(Math.min(3,-v));
+/* 固定調的「字母音 L(0=C…6=B)＋升降＋八度」→ 首調 {d,acc,o}；需要重升重降時回傳 null */
+function fixedToMovable(L,acc,oct,key){
+ const T=key[0].toUpperCase(),tl='CDEFGAB'.indexOf(T),deg=((L-tl)%7+7)%7;
+ const diff=LET_SEMI[L]+acc+12*oct-(MAJ[deg]+(KEY_IX[key]||0));
+ const off=((diff%12)+18)%12-6;if(off<-1||off>1)return null;
+ return{d:String(deg+1),acc:off>0?'#':off<0?'b':'',o:octStr((diff-off)/12)};
+}
+function fixedView(n,key){const v=fixd(+n.d,n.o||'',key,n.acc);return{L:+v.d-1,acc:accOf(v.a),oct:octOf(v.o),d:v.d,a:v.a==='♯'?'#':v.a==='♭'?'b':''}}
+function npMsg(t){const m=document.getElementById('npMsg');m.textContent=t||'';m.style.display=t?'block':'none';clearTimeout(npMsg.t);if(t)npMsg.t=setTimeout(()=>npMsg(''),4000)}
+function setDigit(d){editCur((n,ref)=>{
+ if(d==='0'||d==='-'||!FIX){n.d=d;if(d==='0'||d==='-'){n.o='';n.acc=''}return}
+ const key=keyAt(ref.li,ref.wi),f=/[1-7]/.test(n.d)?fixedView(n,key):{acc:0,oct:0},m=fixedToMovable(+d-1,f.acc,f.oct,key)||fixedToMovable(+d-1,0,f.oct,key);
+ Object.assign(n,m);
+})}
+function setAcc(a){editCur((n,ref)=>{
+ if(!FIX||!/[1-7]/.test(n.d)){n.acc=a;return}
+ const key=keyAt(ref.li,ref.wi),f=fixedView(n,key),m=fixedToMovable(f.L,accOf(a),f.oct,key);
+ if(m)Object.assign(n,m);else npMsg('這個調裡無法這樣標記，請切回首調再改。');
+})}
 function closePop(){SEL_LOC=null;npPop.style.display='none';document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'))}
 function setEditMode(v){EDIT_MODE=v;document.body.classList.toggle('editmode',v);npBtn.classList.toggle('on',v);npBtn.textContent=v?'✓ 編輯中（點音符）':'✎ 點音編輯';if(!v)closePop()}
 npBtn.onclick=()=>setEditMode(!EDIT_MODE);
@@ -576,18 +642,20 @@ function syncPop(){
  const {n}=ref;
  document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'));
  const eln=document.querySelector(`.n[data-loc="${SEL_LOC}"]`);if(eln)eln.classList.add('selected');
- document.getElementById('npTitle').textContent='編輯音符 #'+((eln?+eln.dataset.idx:0)+1);
- npPop.querySelectorAll('#npPitch button').forEach(b=>b.classList.toggle('on',b.dataset.d===n.d));
- npPop.querySelectorAll('button[data-acc]').forEach(b=>b.classList.toggle('on',b.dataset.acc===(n.acc||'')));
+ document.getElementById('npTitle').textContent='編輯音符 #'+((eln?+eln.dataset.idx:0)+1)+(FIX?'（固定調）':'');
+ const fv=FIX&&/[1-7]/.test(n.d)?fixedView(n,keyAt(ref.li,ref.wi)):{d:n.d,a:n.acc||''};
+ npPop.querySelectorAll('#npPitch button').forEach(b=>b.classList.toggle('on',b.dataset.d===fv.d));
+ npPop.querySelectorAll('button[data-acc]').forEach(b=>b.classList.toggle('on',b.dataset.acc===fv.a));
  npPop.querySelectorAll('button[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===(n.u||'')));
  document.getElementById('npDot').classList.toggle('on',!!n.dot);
- const gr=n.grace||'';document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
+ let gr=n.grace||'';if(gr&&FIX){const g=fixd(+gr[0],gr.slice(1),keyAt(ref.li,ref.wi));gr=g.d+(g.o?g.o[0]:'')}
+ document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
  if(document.activeElement!==document.getElementById('npLy'))document.getElementById('npLy').value=n.ly||'';
  if(document.activeElement!==document.getElementById('npCh'))document.getElementById('npCh').value=n.chord||'';
  npPop.style.display='block';
  if(eln)posPop(eln);
 }
-function editCur(fn){const ref=locNote(SEL_LOC);if(!ref)return;fn(ref.n,ref);const keep=SEL_LOC;src=ser(model);store();render();SEL_LOC=keep;syncPop()}
+function editCur(fn,kind){const ref=locNote(SEL_LOC);if(!ref)return;fn(ref.n,ref);const keep=SEL_LOC;src=ser(model);store(kind);render();SEL_LOC=keep;syncPop()}
 function stepNote(delta){
  const all=[...document.querySelectorAll('#score .n[data-loc]')];if(!all.length)return;
  const i=all.findIndex(x=>x.dataset.loc===SEL_LOC);const nx=all[Math.max(0,Math.min(all.length-1,(i<0?0:i)+delta))];
@@ -599,15 +667,19 @@ document.getElementById('score').addEventListener('click',e=>{
  const eln=e.target.closest('.n[data-loc]');if(!eln)return;
  e.stopPropagation();SEL_LOC=eln.dataset.loc;syncPop();
 });
-npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>editCur(n=>{n.acc=b.dataset.acc}));
+npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>setAcc(b.dataset.acc));
 npPop.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>editCur(n=>{n.u=b.dataset.u}));
 document.getElementById('npDot').onclick=()=>editCur(n=>{n.dot=n.dot?'':'.'});
 document.getElementById('npOctUp').onclick=()=>editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)+1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});
 document.getElementById('npOctDn').onclick=()=>editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)-1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});
-const updGr=()=>editCur(n=>{const d=document.getElementById('npGrD').value,o=document.getElementById('npGrO').value;n.grace=d?d+o:''});
+const updGr=()=>editCur((n,ref)=>{const d=document.getElementById('npGrD').value,o=document.getElementById('npGrO').value;
+ if(!d||!FIX){n.grace=d?d+o:'';return}
+ const m=fixedToMovable(+d-1,0,octOf(o),keyAt(ref.li,ref.wi));
+ if(m&&!m.acc)n.grace=m.d+m.o;else npMsg('倚音不能標升降，這個音在這個調要加升降記號，請切回首調再改。');
+});
 document.getElementById('npGrD').onchange=updGr;document.getElementById('npGrO').onchange=updGr;
-document.getElementById('npLy').oninput=e=>editCur(n=>{n.ly=e.target.value.replace(/[\{\}\s]/g,'')});
-document.getElementById('npCh').oninput=e=>editCur(n=>{n.chord=e.target.value.trim().replace(/[\[\]\s]/g,'')});
+document.getElementById('npLy').oninput=e=>editCur(n=>{n.ly=e.target.value.replace(/[\{\}\s]/g,'')},'type');
+document.getElementById('npCh').oninput=e=>editCur(n=>{n.chord=e.target.value.trim().replace(/[\[\]\s]/g,'')},'type');
 document.getElementById('npPrev').onclick=()=>stepNote(-1);
 document.getElementById('npNext').onclick=()=>stepNote(1);
 document.getElementById('npIns').onclick=()=>{
@@ -615,15 +687,26 @@ document.getElementById('npIns').onclick=()=>{
  const {li,wi,ni,w,n}=ref;w.notes.splice(ni+1,0,{acc:'',d:'1',o:n.o||'',u:n.u||'',dot:''});
  SEL_LOC=li+':'+wi+':'+(ni+1);src=ser(model);store();render();syncPop();
 };
+/* 刪除音符（2026-12 修改）：和弦、歌詞若下一個音沒有，就移到下一個音；
+   圓滑線／連結線的起點移到下一個音、終點移到前一個音，不會留下只有一邊的括號 */
+function allNoteRefs(){const r=[];model.forEach((l,li)=>l.forEach((w,wi)=>{if(w.notes)w.notes.forEach((n,ni)=>r.push({li,wi,ni,w,n}))}));return r}
 document.getElementById('npDel').onclick=()=>{
  const ref=locNote(SEL_LOC);if(!ref)return;
- const {li,wi,ni,w}=ref;w.notes.splice(ni,1);if(!w.notes.length)model[li].splice(wi,1);
+ const {li,wi,ni,w,n}=ref;
+ const flat=allNoteRefs(),k=flat.findIndex(x=>x.n===n),prev=flat[k-1]&&flat[k-1].n,next=flat[k+1]&&flat[k+1].n;
+ const msg=[];
+ if(n.chord){if(next&&!next.chord){next.chord=n.chord;msg.push('和弦 '+n.chord+' 已移到下一個音')}else msg.push('和弦 '+n.chord+' 已一併刪除（下一個音已有和弦）')}
+ if(n.ly&&next&&!next.ly){next.ly=n.ly;msg.push('歌詞「'+n.ly+'」已移到下一個音')}
+ if(n.open&&!n.close){if(next&&!next.close)next.open=true;else if(next)next.close=false}
+ if(n.close&&!n.open){if(prev&&!prev.open)prev.close=true;else if(prev)prev.open=false}
+ w.notes.splice(ni,1);if(!w.notes.length)model[li].splice(wi,1);
  const before=[...document.querySelectorAll('#score .n[data-loc]')];
  const keepIdx=before.findIndex(x=>x.dataset.loc===SEL_LOC);
  src=ser(model);store();render();
  const all=[...document.querySelectorAll('#score .n[data-loc]')];
  if(!all.length){closePop();return}
  SEL_LOC=all[Math.min(all.length-1,Math.max(0,keepIdx))].dataset.loc;syncPop();
+ if(msg.length)npMsg(msg.join('；'));
 };
 addEventListener('keydown',e=>{
  if(!EDIT_MODE||!SEL_LOC)return;
@@ -633,18 +716,51 @@ addEventListener('keydown',e=>{
  if(e.key==='ArrowRight'){e.preventDefault();stepNote(1);return}
  if(e.key==='ArrowUp'){e.preventDefault();document.getElementById('npOctUp').click();return}
  if(e.key==='ArrowDown'){e.preventDefault();document.getElementById('npOctDn').click();return}
- if(/^[0-7\-]$/.test(e.key)){e.preventDefault();editCur(n=>{n.d=e.key;if(e.key==='0'||e.key==='-'){n.o='';n.acc=''}})}
+ if(/^[0-7\-]$/.test(e.key)){e.preventDefault();setDigit(e.key)}
 });
 $('#save').onclick=async()=>{
  try{
   let raw=PLAYER_RAW;
   if(raw.includes('<script src="lib/abcjs.js"><\/script>')){const lib=await (await fetch('lib/abcjs.js')).text();raw=raw.replace('<script src="lib/abcjs.js"><\/script>',()=>'<script>'+lib+'<\/script>')}
-  const S={...SONG,src};const js=JSON.stringify(S).replace(/</g,'\\u003c');
+  const S={...SONG,src,...getMeta()};const js=JSON.stringify(S).replace(/</g,'\\u003c');
   const tag='<script type="application/json" id="songdata">',ti=raw.lastIndexOf(tag),tj=raw.indexOf('<\/script>',ti);raw=raw.slice(0,ti)+tag+js+raw.slice(tj);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'text/html'}));a.download=(SONG.file||SONG.title||'簡譜')+'.html';document.body.appendChild(a);a.click();a.remove();
  }catch(e){alert('另存失敗：'+e.message)}};
 
-try{const s=JSON.parse(localStorage.getItem(SONG.store));if(s&&s.base===src){src=s.src;ta.value=src}}catch(e){}
+/* 載入本機修改（2026-12 修改）：網站原譜沒變才自動套用；
+   變了就把舊修改搬到 STORE+':prev' 保留，並顯示提示讓使用者決定（未決定前不會被新的修改蓋掉） */
+{const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+ const PK=STORE+':prev',isEdited=r=>!!r&&typeof r.src==='string'&&(r.src!==r.base||(!!r.meta&&!!r.baseMeta&&!sameMeta(r.meta,r.baseMeta)));
+ const st=rd(STORE);let old=rd(PK);
+ if(st&&typeof st.src==='string'){
+  const fresh=st.base===BASE&&(!st.baseMeta||sameMeta(st.baseMeta,BASE_META));
+  if(fresh){src=st.src;PREV=src;ta.value=src;setMeta(st.meta)}
+  else{if(isEdited(st)){old=st;try{localStorage.setItem(PK,JSON.stringify(st))}catch(e){}}try{localStorage.removeItem(STORE)}catch(e){}}
+ }
+ if(isEdited(old)){
+  const bar=$('#stale'),done=()=>{try{localStorage.removeItem(PK)}catch(e){}bar.style.display='none'};
+  bar.style.display='block';
+  $('#staleApply').onclick=()=>{if(src!==old.src){HIST.push(src);FUT=[];src=old.src}PREV=src;ta.value=src;setMeta(old.meta);saveLocal();render();updUR();done()};
+  $('#staleDrop').onclick=()=>{if(confirm('確定捨棄先前在這台裝置上的修改嗎？捨棄後無法找回。'))done()};
+  $('#staleLater').onclick=()=>{bar.style.display='none'};
+ }
+}
+$('#undo').onclick=undo;$('#redo').onclick=redo;
+$('#reset').onclick=()=>{
+ if(src===BASE&&sameMeta(getMeta(),BASE_META)){alert('目前已經是網站上的原譜。');return}
+ if(!confirm('要捨棄這台裝置上對這首歌的修改，回到網站上的原譜嗎？\n（譜的內容之後還能用「復原」找回；標題、說明、頁尾的修改不能復原。）'))return;
+ setMeta(BASE_META);
+ if(src!==BASE){HIST.push(src);FUT=[];src=BASE}
+ PREV=src;ta.value=src;try{localStorage.removeItem(STORE)}catch(e){}
+ closePop();render();updUR();
+};
+addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+ if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}
+ else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();redo()}
+});
 
 
 let FIX=false;try{FIX=localStorage.getItem('fixedDo')==='1'}catch(e){}
