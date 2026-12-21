@@ -72,7 +72,7 @@ body:not(.show-jp) .rep{opacity:0}
 .foot{margin-top:22px;font-size:14px;color:#444}
 #edit{width:1000px;margin:0 auto 30px;display:none;max-width:96vw}
 #edit textarea{width:100%;height:300px;font:14px/1.7 monospace;box-sizing:border-box}
-@media print{#bar,#edit{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;width:1000px!important;zoom:.7}.ch:hover,.ch:focus{background:transparent}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.show-staff) #staffwrap{display:none!important}body:not(.show-score) #score{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.show-staff #staff,body.show-staff #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
+@media print{#bar,#edit{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;box-sizing:border-box;width:var(--pw,1000px)!important;zoom:var(--pz,.7)!important;padding:0 16px 24px!important}.ch:hover,.ch:focus{background:transparent}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.show-staff) #staffwrap{display:none!important}body:not(.show-score) #score{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.show-staff #staff,body.show-staff #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
 /* Some basic CSS to make the Audio controls in abcjs presentable. */
 
 .abcjs-inline-audio {
@@ -437,7 +437,7 @@ function render(){PDYN=[];HAIRS=[];HOPEN=null;
    }
   }
   flush();
-  if(S>1.01&&!PRINTING){const sp=el('sp');sp.style.flexGrow=999;L.appendChild(sp)}
+  if(S>1.01){const sp=el('sp');sp.style.flexGrow=999;L.appendChild(sp)}
   if(VIEWS.jp){
    const R=L.getBoundingClientRect(),z=R.width/L.offsetWidth||1;
    for(const [a,b] of slurs){
@@ -1054,7 +1054,8 @@ syncViews(false);
 const PW=1000;
 let S=1,PRINTING=false;try{S=+localStorage.getItem('fontScale')||1}catch(e){}
 const paper=document.getElementById('paper');
-function applyScale(){if(TWO){const z=S*Math.min(1,innerWidth/1060);ZCUR=z;paper.style.zoom=z;paper.style.width=((innerWidth-24)/z)+'px';const top=paper.getBoundingClientRect().top+scrollY;paper.style.height=Math.max(300,(innerHeight-top-10))/z+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%';return}paper.style.height='';ZCUR=1;const f=Math.min(1,innerWidth/(PW+60)),z=f*S;paper.style.zoom=z;paper.style.width=Math.min(PW,(innerWidth-20)/z-60)+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%'}
+function syncPrintVars(){const pz=Math.round(0.7*S*1000)/1000,pw=Math.max(360,Math.round(PW/S));paper.style.setProperty('--pz',String(pz));paper.style.setProperty('--pw',pw+'px');return{pz,pw}}
+function applyScale(){syncPrintVars();if(TWO){const z=S*Math.min(1,innerWidth/1060);ZCUR=z;paper.style.zoom=z;paper.style.width=((innerWidth-24)/z)+'px';const top=paper.getBoundingClientRect().top+scrollY;paper.style.height=Math.max(300,(innerHeight-top-10))/z+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%';return}paper.style.height='';ZCUR=1;const f=Math.min(1,innerWidth/(PW+60)),z=f*S;paper.style.zoom=z;paper.style.width=Math.min(PW,(innerWidth-20)/z-60)+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%'}
 function setS(v){S=Math.min(2.5,Math.max(.8,Math.round(v*100)/100));try{localStorage.setItem('fontScale',S)}catch(e){}applyScale();render()}
 document.getElementById('fs-').onclick=()=>setS(S-.15);document.getElementById('fs+').onclick=()=>setS(S+.15);
 
@@ -1072,7 +1073,7 @@ paper.addEventListener('touchend',e=>{if(!TWO||tx===null)return;const dx=e.chang
 addEventListener('keydown',e=>{if(!TWO||e.target.closest('input,textarea,[contenteditable]'))return;if(e.key==='ArrowRight'||e.key==='PageDown')goPage(PAGE+1);if(e.key==='ArrowLeft'||e.key==='PageUp')goPage(PAGE-1)});
 addEventListener('resize',()=>{applyScale();render();if(TWO)goPage(PAGE)});
 {const cs=document.getElementById('cdsel');cs.value=CD;cs.onchange=()=>{CD=cs.value;try{localStorage.setItem('chordDiagram',CD)}catch(e){}render()}}
-function _bp(){if(PRINTING)return;PRINTING=true;document.body.classList.remove('twopage');paper.style.height='';paper.style.zoom='';paper.style.width=PW+'px';render()}
+function _bp(){if(PRINTING)return;PRINTING=true;document.body.classList.remove('twopage');const {pz,pw}=syncPrintVars();paper.style.height='';paper.style.zoom=pz;paper.style.width=pw+'px';render()}
 addEventListener('beforeprint',_bp);
 function _ap(){if(!PRINTING)return;PRINTING=false;document.body.classList.toggle('twopage',TWO);applyScale();render()}
 try{const _mq=matchMedia('print');const _f=e=>{e.matches?_bp():_ap()};_mq.addEventListener?_mq.addEventListener('change',_f):_mq.addListener(_f)}catch(e){}
