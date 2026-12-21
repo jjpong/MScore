@@ -369,7 +369,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
   <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDel" class="danger">刪除</button></span>
  </div>
  <div id="npMsg" style="display:none;font-size:12.5px;color:#e65100;margin:2px 0 4px"></div>
- <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原　<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 切換　<code>↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
+ <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原　<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 前後音　<code>↑↓</code> 升降半音　<code>Shift＋↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
 </div>
 <script src="lib/abcjs.js"></script>
 <script type="text/plain" id="src"></script>
@@ -679,7 +679,25 @@ function editCur(fn,kind){const ref=locNote(SEL_LOC);if(!ref)return;fn(ref.n,ref
 function stepNote(delta){
  const all=[...document.querySelectorAll('#score .n[data-loc]')];if(!all.length)return;
  const i=all.findIndex(x=>x.dataset.loc===SEL_LOC);const nx=all[Math.max(0,Math.min(all.length-1,(i<0?0:i)+delta))];
- if(nx){SEL_LOC=nx.dataset.loc;syncPop();nx.scrollIntoView({block:'nearest',behavior:'smooth'})}
+ if(nx){SEL_LOC=nx.dataset.loc;syncPop();nx.scrollIntoView({block:'nearest',behavior:'smooth'});previewCur()}
+}
+/* 升降半音（鍵盤 ↑↓，2026-12 新增）：首調往上用 ♯、往下用 ♭ 的寫法；
+   固定調模式依固定調音名升降（升降號寫法跟畫面顯示一樣，依調性用 ♯ 或 ♭）後再換回首調。超出高低各三個八度點就不動。 */
+const SEMI_UP=['1','#1','2','#2','3','4','#4','5','#5','6','#6','7'],SEMI_DN=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+function spellSemi(st,dir){const oct=Math.floor(st/12),t=(dir>0?SEMI_UP:SEMI_DN)[st-12*oct];return{d:t.slice(-1),acc:t.length>1?t[0]:'',oct}}
+function stepSemi(dir){
+ const ref=locNote(SEL_LOC);if(!ref||!/[1-7]/.test(ref.n.d))return;
+ const n=ref.n;let m=null;
+ if(FIX){
+  const key=keyAt(ref.li,ref.wi),f=fixedView(n,key),sd=FLK.has(key)?-1:1,sp=spellSemi(LET_SEMI[f.L]+f.acc+12*f.oct+dir,sd);
+  m=fixedToMovable(+sp.d-1,accOf(sp.acc),sp.oct,key);
+  if(!m){const s2=spellSemi(LET_SEMI[f.L]+f.acc+12*f.oct+dir,-sd);m=fixedToMovable(+s2.d-1,accOf(s2.acc),s2.oct,key)}
+ }else{
+  const sp=spellSemi(MAJ[+n.d-1]+accOf(n.acc)+12*octOf(n.o)+dir,dir);
+  if(Math.abs(sp.oct)<=3)m={d:sp.d,acc:sp.acc,o:octStr(sp.oct)};
+ }
+ if(!m||Math.abs(octOf(m.o))>3&&!FIX)return;
+ editCur(x=>Object.assign(x,m));previewCur();
 }
 document.getElementById('score').addEventListener('click',e=>{
  if(!EDIT_MODE)return;
@@ -734,8 +752,8 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'){closePop();return}
  if(e.key==='ArrowLeft'){e.preventDefault();stepNote(-1);return}
  if(e.key==='ArrowRight'){e.preventDefault();stepNote(1);return}
- if(e.key==='ArrowUp'){e.preventDefault();document.getElementById('npOctUp').click();return}
- if(e.key==='ArrowDown'){e.preventDefault();document.getElementById('npOctDn').click();return}
+ if(e.key==='ArrowUp'){e.preventDefault();if(e.shiftKey)document.getElementById('npOctUp').click();else stepSemi(1);return}
+ if(e.key==='ArrowDown'){e.preventDefault();if(e.shiftKey)document.getElementById('npOctDn').click();else stepSemi(-1);return}
  if(/^[0-7\-]$/.test(e.key)){e.preventDefault();setDigit(e.key)}
 });
 $('#save').onclick=async()=>{
