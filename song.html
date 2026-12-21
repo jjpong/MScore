@@ -290,7 +290,7 @@ body.show-staff.show-score #staffwrap{margin-bottom:18px;padding-bottom:14px;bor
 #acccustom{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#acccustom input{font:inherit;font-size:17px;padding:4px 8px;letter-spacing:3px;width:15em;max-width:90vw}#acccustom small{color:#555;flex-basis:100%}
 #audioopts input[type=range]{width:130px;height:auto}#mvv,#avv{display:inline-block;width:3em;font-size:13px;color:#555}
 
-.n.playing .d{color:#d32f2f}.n.playing{background:#fff3c4;border-radius:4px}
+body:not(.editmode) #score .n{cursor:pointer}.n.playing .d{color:#d32f2f}.n.playing{background:#fff3c4;border-radius:4px}
 .line.hasdyn{padding-bottom:20px}
 .dy{position:absolute;top:100%;left:2px;font:italic bold 15px Georgia,serif;color:#333;white-space:nowrap;margin-top:1px}
 .hair{position:absolute;pointer-events:none}
@@ -1227,10 +1227,13 @@ fillStyles();
 document.querySelectorAll('#audioopts input[type=range]').forEach(r=>{const k=r.dataset.k,lab=document.getElementById(k+'v');const show=()=>{lab.textContent=+r.value===0?'關':r.value+'%'};r.value=AO[k]??100;show();
  r.oninput=show;r.onchange=()=>{AO[k]=+r.value;saveAO();resetSynth()}});
 document.querySelectorAll('#audioopts select[data-k]').forEach(sel=>{sel.value=String(AO[sel.dataset.k]);sel.onchange=()=>{AO[sel.dataset.k]=+sel.value;try{localStorage.setItem(SONG.aokey,JSON.stringify(AO))}catch(e){}renderStaff()}});
-let ABCMAP=[];var DYNTXT={cresc:'cresc.',dim:'dim.',rit:'rit.',rall:'rall.','a tempo':'a tempo'};
+let ABCMAP=[];
+/* abcjs 回報的 startChar 對小節線後的音會落在小節線後的空白，比 ABCMAP 的起點早幾格；
+   所以取「第一個結尾在 sc 之後」的項目（2026-12 修正：原本小節第一個音播放時不會亮）。 */
+function abcEntryAt(sc){for(const m of ABCMAP)if(m.b>sc)return m;return null}var DYNTXT={cresc:'cresc.',dim:'dim.',rit:'rit.',rall:'rall.','a tempo':'a tempo'};
 const cursor={onStart(){},onFinished(){document.querySelectorAll('#staff .hl,.n.playing').forEach(x=>x.classList.remove('hl','playing'))},
  onEvent(ev){document.querySelectorAll('#staff .hl,.n.playing').forEach(x=>x.classList.remove('hl','playing'));(ev.elements||[]).forEach(s=>s.forEach(x=>x.classList.add('hl')));
-  let tgt=null;for(const sc of ev.startCharArray||[ev.startChar]){const r=ABCMAP.find(m=>sc>=m.a&&sc<m.b);if(r&&r.el){r.el.classList.add('playing');tgt=tgt||r.el}}
+  let tgt=null;for(const sc of ev.startCharArray||[ev.startChar]){const r=abcEntryAt(sc);if(r&&r.el){r.el.classList.add('playing');tgt=tgt||r.el}}
   if(!VIEWS.jp&&!VIEWS.gtab&&!VIEWS.utab&&VIEWS.staff){const e0=(ev.elements||[])[0];tgt=e0&&e0[0]}
   if(tgt&&AO.scroll!==false)follow(tgt)}};
 function follow(el){
@@ -1243,7 +1246,7 @@ function renderStaff(){
  if(!window.ABCJS)return;
  try{
   const pw=Math.max(300,TWO?(paper.clientWidth-GAP)/2-8:document.getElementById('paper').clientWidth-60);
-  const opt={responsive:'resize',add_classes:true,oneSvgPerLine:TWO||(typeof PRINTING!=='undefined'&&PRINTING),staffwidth:pw,paddingleft:0,paddingright:0,format:{gchordfont:'Arial 15 bold',vocalfont:'sans-serif 14',titlefont:'sans-serif 1'}};
+  const opt={clickListener:staffClick,responsive:'resize',add_classes:true,oneSvgPerLine:TWO||(typeof PRINTING!=='undefined'&&PRINTING),staffwidth:pw,paddingleft:0,paddingright:0,format:{gchordfont:'Arial 15 bold',vocalfont:'sans-serif 14',titlefont:'sans-serif 1'}};
   if(pw<850)opt.wrap={minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:pw<550?2:3};
   visualObj=ABCJS.renderAbc('staff',toABC(),opt)[0];patchAudio();
   if(ABCJS.synth.supportsAudio()){
@@ -1252,6 +1255,38 @@ function renderStaff(){
   }else document.getElementById('audio').textContent='這個瀏覽器不支援播放';
  }catch(err){console.log(err)}
 }
+/* ===== 點譜跳到該處播放（2026-12 新增） =====
+   非編輯模式時，點簡譜（含六線／四線譜）或五線譜上的音符，就把播放位置移到那個音；
+   正在播放就從那裡接著播，暫停中則停在那裡等按播放。
+   做法：ABCMAP（ABC 字元範圍 ↔ 簡譜音符）→ 播放計時器 noteTimings 的毫秒 → 換成百分比，
+   跟 abcjs 自己的進度條一樣用 synthCtl.seek(百分比)。 */
+function seekWhere(match){
+ if(!synthCtl||!visualObj||!window.ABCJS||!ABCJS.synth.supportsAudio())return;
+ const doSeek=()=>{
+  const tm=synthCtl.timer;if(!tm||!tm.noteTimings||!tm.lastMoment)return;
+  const t=tm.noteTimings.find(x=>x.type==='event'&&(x.startCharArray||[x.startChar]).some(match));if(!t)return;
+  const pct=Math.min(1,Math.max(0,t.milliseconds/tm.lastMoment));
+  synthCtl.seek(pct);synthCtl.setProgress(pct,synthCtl.midiBuffer.duration*1000);
+  const sc=AO.scroll;AO.scroll=false;try{cursor.onEvent(t)}finally{AO.scroll=sc}
+ };
+ /* 還沒載入音訊時要在這次點擊內呼叫 go()，iPad／iPhone 才允許開啟聲音 */
+ if(!synthCtl.isLoaded&&!synthCtl.isLoading){RSQ=RSQ.then(()=>synthCtl.go().then(doSeek)).catch(e=>console.log(e));return}
+ RSQ=RSQ.then(doSeek,doSeek);
+}
+function seekToNote(nEl){
+ const all=[...document.querySelectorAll('#score .n[data-loc]')];
+ for(let i=all.indexOf(nEl);i>=0;i--){ /* 延長線「–」沒有自己的聲音，往前找它所屬的音 */
+  const loc=all[i].dataset.loc,hits=ABCMAP.filter(m=>m.el&&m.el.dataset&&m.el.dataset.loc===loc);
+  if(hits.length){seekWhere(sc=>hits.includes(abcEntryAt(sc)));return}
+ }
+}
+function staffClick(abcelem){if(EDIT_MODE||!abcelem||abcelem.startChar==null)return;const c=abcelem.startChar;seekWhere(sc=>sc===c)}
+document.getElementById('score').addEventListener('click',e=>{
+ if(EDIT_MODE||e.target.closest('input,select,button,textarea,[contenteditable]'))return;
+ const nEl=e.target.closest('.n[data-loc]');if(!nEl)return;
+ e.stopPropagation(); /* 雙頁模式時不要同時翻頁 */
+ seekToNote(nEl);
+});
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function harmonyXML(c){
  const m=c.match(/^([A-G])([#b]?)(.*?)(?:\/([A-G])([#b]?))?$/);if(!m)return'';
