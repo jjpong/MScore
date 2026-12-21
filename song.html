@@ -72,7 +72,24 @@ body:not(.show-jp) .rep{opacity:0}
 .foot{margin-top:22px;font-size:14px;color:#444}
 #edit{width:1000px;margin:0 auto 30px;display:none;max-width:96vw}
 #edit textarea{width:100%;height:300px;font:14px/1.7 monospace;box-sizing:border-box}
-@media print{#bar,#edit{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;box-sizing:border-box;width:var(--pw,1000px)!important;zoom:var(--pz,.7)!important;padding:0 16px 24px!important}.ch:hover,.ch:focus{background:transparent}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.show-staff) #staffwrap{display:none!important}body:not(.show-score) #score{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.show-staff #staff,body.show-staff #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
+@media print{#bar,#edit,#notePop{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;box-sizing:border-box;width:var(--pw,1000px)!important;zoom:var(--pz,.7)!important;padding:0 16px 24px!important}.ch:hover,.ch:focus,.n.selected{background:transparent!important;outline:none!important}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.show-staff) #staffwrap{display:none!important}body:not(.show-score) #score{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.show-staff #staff,body.show-staff #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
+body.editmode .n{cursor:pointer;border-radius:4px;transition:background .1s}
+body.editmode .n:hover{background:#e3f2fd;outline:1.5px dashed #64b5f6}
+body.editmode .n.selected{background:#bbdefb!important;outline:2px solid #1565c0!important;z-index:3}
+#editbtn.on{background:#1976d2;color:#fff;border:1px solid #90caf9;border-radius:4px}
+#notePop{position:fixed;z-index:50;display:none;background:#fff;border:1.5px solid #1565c0;border-radius:10px;padding:12px 14px;box-shadow:0 8px 28px #0004;width:330px;max-width:94vw;font-size:13.5px;color:#222}
+#notePop .np-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:bold;color:#1565c0;font-size:14px}
+#notePop .np-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:7px}
+#notePop .np-lbl{width:46px;font-size:12.5px;color:#546e7a;font-weight:bold;flex:none}
+#notePop button{font:inherit;padding:4px 8px;border:1px solid #b0bec5;border-radius:5px;background:#f5f7f8;color:#222;cursor:pointer;min-width:28px}
+#notePop button:hover{background:#e3f2fd;border-color:#64b5f6}
+#notePop button.on{background:#1565c0;color:#fff;border-color:#1565c0;font-weight:bold}
+#notePop button.danger{color:#c62828;border-color:#ef9a9a;background:#fff5f5}
+#notePop button.danger:hover{background:#ffebee}
+#notePop input[type=text],#notePop select{font:inherit;font-size:13.5px;padding:4px 7px;border:1px solid #b0bec5;border-radius:5px}
+#notePop input[type=text]{width:92px}
+#notePop .np-nav{display:flex;justify-content:space-between;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid #eceff1}
+#notePop .np-tip{font-size:11.5px;color:#78909c;margin-top:6px}
 /* Some basic CSS to make the Audio controls in abcjs presentable. */
 
 .abcjs-inline-audio {
@@ -304,7 +321,8 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <label id="goctw" style="display:none">吉他八度 <select id="goct"><option value="auto">自動</option><option value="-12">低八度</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <label id="uoctw" style="display:none">烏克八度 <select id="uoct"><option value="auto">自動</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
- <button id="tog">編輯音符／歌詞</button>
+ <button id="editbtn" type="button">✎ 點音編輯</button>
+ <button id="tog">文字原始碼</button>
  <button id="save">另存檔案</button>
  <button id="prt">列印／存 PDF</button>
 </div>
@@ -324,6 +342,28 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <p>強弱記號寫在音符前面、用空白隔開：<code>!pp</code> <code>!p</code> <code>!mp</code> <code>!mf</code> <code>!f</code> <code>!ff</code>；<code>!&lt;</code> 漸強開始、<code>!&gt;</code> 漸弱開始、<code>!/</code> 漸強／漸弱結束；<code>!cresc</code> <code>!dim</code> <code>!rit</code> 顯示文字。</p>
  <p>一行文字是一行譜。<code>'</code> 高音點、<code>,</code> 低音點、<code>_</code> 一條減時線、<code>=</code> 兩條、<code>.</code> 附點、<code>-</code> 延長、<code>( )</code> 圓滑線或連結線、<code>[C]</code> 和弦、<code>{字}</code> 歌詞、<code>^</code> 放在一組音符前表示三連音、<code>K:C</code> 轉調、<code>T:2/4</code> 換拍號、<code>|</code> <code>||</code> <code>|:</code> <code>:|</code> 小節線。連在一起寫的音符，減時線會相連。</p>
  <textarea id="ta" spellcheck="false"></textarea>
+</div>
+<div id="notePop" role="dialog" aria-label="編輯音符">
+ <div class="np-hdr"><span id="npTitle">編輯音符</span><button type="button" id="npClose" title="關閉 (Esc)">✕</button></div>
+ <div class="np-row"><span class="np-lbl">音高</span><span id="npPitch" style="display:flex;gap:3px;flex-wrap:wrap"></span></div>
+ <div class="np-row"><span class="np-lbl">記號</span>
+  <button type="button" data-acc="">還原</button><button type="button" data-acc="#">♯</button><button type="button" data-acc="b">♭</button>
+  <span style="margin-left:6px;display:inline-flex;gap:3px"><button type="button" id="npOctDn">低八度 −</button><button type="button" id="npOctUp">高八度 ＋</button></span>
+ </div>
+ <div class="np-row"><span class="np-lbl">時值</span>
+  <button type="button" data-u="">四分</button><button type="button" data-u="_">八分 _</button><button type="button" data-u="=">十六分 =</button>
+  <button type="button" id="npDot" style="margin-left:4px">附點 ·</button>
+ </div>
+ <div class="np-row"><span class="np-lbl">倚音</span>
+  <select id="npGrD"><option value="">無</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+  <select id="npGrO"><option value="">中音</option><option value="'">高音 '</option><option value=",">低音 ,</option></select>
+ </div>
+ <div class="np-row"><span class="np-lbl">歌詞</span><input type="text" id="npLy" placeholder="輸入單字"><span class="np-lbl" style="width:34px;margin-left:6px">和弦</span><input type="text" id="npCh" placeholder="如 Dm7" style="width:74px"></div>
+ <div class="np-nav">
+  <span style="display:flex;gap:4px"><button type="button" id="npPrev">← 前一音</button><button type="button" id="npNext">下一音 →</button></span>
+  <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDel" class="danger">刪除</button></span>
+ </div>
+ <div class="np-tip">快捷鍵：<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 切換　<code>↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
 </div>
 <script src="lib/abcjs.js"></script>
 <script type="text/plain" id="src"></script>
@@ -398,22 +438,25 @@ function render(){PDYN=[];HAIRS=[];HOPEN=null;
  $('#keysel').value=ks[0];$('#keyinfo').textContent=ks.length>1?'後段 1='+ks.slice(1).join('、'):'';
  let first=true;
  const builtLines=[];let openSlur=null;const allSlurs=[];
- for(const line of model){
+ let noteSeq=0;
+ model.forEach((line,li)=>{
   const rowMs=[];let M=el('m'),cnt=0,lRep=false,rRep=false,bType='';
   const flush=()=>{if(M.children.length){rowMs.push({el:M,cnt,lRep,rRep,bType});M=el('m');cnt=0;lRep=false;rRep=false;bType=''}};
-  for(const w of line){
-   if(w.dyn){PDYN.push(w.dyn);continue}
+  line.forEach((w,wi)=>{
+   if(w.dyn){PDYN.push(w.dyn);return}
    if(w.bar){
-    if(w.bar==='|:'){flush();lRep=true;M.appendChild(el('bl'));M.appendChild(el('rep',':'));continue}
+    if(w.bar==='|:'){flush();lRep=true;M.appendChild(el('bl'));M.appendChild(el('rep',':'));return}
     if(w.bar===':|'){rRep=true;M.appendChild(el('rep',':'))}
     bType=w.bar==='||'?'||':'|';M.appendChild(el('bl'+(w.bar==='||'?' dbl':'')));flush();
-    continue}
-   if(w.key){CK=w.key;if(first){first=false;continue}M.appendChild(el('ks',FIX?'轉 '+w.key+' 調':'1='+w.key));continue}
-   if(w.time){const t=el('ts');const [a,b]=w.time.split('/');t.appendChild(el('',a));t.appendChild(el('',b));M.appendChild(t);continue}
+    return}
+   if(w.key){CK=w.key;if(first){first=false;return}M.appendChild(el('ks',FIX?'轉 '+w.key+' 調':'1='+w.key));return}
+   if(w.time){const t=el('ts');const [a,b]=w.time.split('/');t.appendChild(el('',a));t.appendChild(el('',b));M.appendChild(t);return}
    const G=el('g'+(w.tri?' tri':''));M.appendChild(G);
-   for(const n of w.notes){
+   w.notes.forEach((n,ni)=>{
     cnt++;
-    const c=el('n');G.appendChild(c);n.el=c;if(PDYN.length){dynMark(c,M);}
+    const idx=noteSeq++;
+    const c=el('n');G.appendChild(c);n.el=c;c.dataset.loc=li+':'+wi+':'+ni;c.dataset.idx=idx;if(PDYN.length){dynMark(c,M);}
+    if(typeof SEL_LOC!=='undefined'&&SEL_LOC===li+':'+wi+':'+ni)c.classList.add('selected');
     const i=document.createElement('input');i.className='ch'+(n.chord?' has':'');i.value=n.chord||'';
     i.onchange=()=>{n.chord=i.value.trim().replace(/[\[\]\s]/g,'');commit()};
     if(n.chord&&CD!=='off'){const g=cdEl(n.chord);if(g)c.appendChild(g)}
@@ -435,11 +478,11 @@ function render(){PDYN=[];HAIRS=[];HOPEN=null;
     if(VIEWS.gtab)mkTabCell(c,'gt',n._tab&&n._tab.g);
     if(VIEWS.utab)mkTabCell(c,'ut',n._tab&&n._tab.u);
     if(n.open)openSlur=c; if(n.close&&openSlur){allSlurs.push([openSlur,c]);openSlur=null}
-   }
-  }
+   });
+  });
   flush();
   if(rowMs.length)builtLines.push(rowMs);
- }
+ });
  // 決定行分組：正常比例保留原譜換行；放大時自動依實際寬度流式重排成滿版整齊的行
  const finalRows=[];
  if(S>1.01||PRINTING){
@@ -513,6 +556,85 @@ const ksel=$('#keysel');KEYN.forEach(k=>{const o=document.createElement('option'
 ksel.onchange=()=>{const cur=keys()[0];let k=IDX[ksel.value]-IDX[cur];if(k>6)k-=12;if(k<-6)k+=12;transpose(k)};
 $('#up').onclick=()=>transpose(1);$('#down').onclick=()=>transpose(-1);
 $('#tog').onclick=()=>{const e=$('#edit');e.style.display=e.style.display==='block'?'none':'block';if(e.style.display==='block')e.scrollIntoView()};
+/* ===== 視覺化點音編輯面板 ===== */
+let EDIT_MODE=false,SEL_LOC=null;
+const npPop=document.getElementById('notePop'),npBtn=document.getElementById('editbtn');
+{const pb=document.getElementById('npPitch');['0','1','2','3','4','5','6','7','-'].forEach(d=>{const b=document.createElement('button');b.type='button';b.dataset.d=d;b.textContent=d==='-'?'–':d;b.onclick=()=>editCur(n=>{n.d=d;if(d==='0'||d==='-'){n.o='';n.acc=''}});pb.appendChild(b)})}
+function locNote(loc){if(!loc)return null;const [li,wi,ni]=loc.split(':').map(Number);const w=(model[li]||[])[wi];return w&&w.notes&&w.notes[ni]?{li,wi,ni,w,n:w.notes[ni]}:null}
+function closePop(){SEL_LOC=null;npPop.style.display='none';document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'))}
+function setEditMode(v){EDIT_MODE=v;document.body.classList.toggle('editmode',v);npBtn.classList.toggle('on',v);npBtn.textContent=v?'✓ 編輯中（點音符）':'✎ 點音編輯';if(!v)closePop()}
+npBtn.onclick=()=>setEditMode(!EDIT_MODE);
+document.getElementById('npClose').onclick=closePop;
+function posPop(el){
+ const r=el.getBoundingClientRect(),pw=npPop.offsetWidth||330,ph=npPop.offsetHeight||280;
+ let left=Math.max(8,Math.min(innerWidth-pw-8,r.left+r.width/2-pw/2));
+ let top=r.bottom+10;if(top+ph>innerHeight-8&&r.top-ph-10>8)top=r.top-ph-10;else top=Math.max(8,Math.min(innerHeight-ph-8,top));
+ npPop.style.left=left+'px';npPop.style.top=top+'px';
+}
+function syncPop(){
+ const ref=locNote(SEL_LOC);if(!ref){closePop();return}
+ const {n}=ref;
+ document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'));
+ const eln=document.querySelector(`.n[data-loc="${SEL_LOC}"]`);if(eln)eln.classList.add('selected');
+ document.getElementById('npTitle').textContent='編輯音符 #'+((eln?+eln.dataset.idx:0)+1);
+ npPop.querySelectorAll('#npPitch button').forEach(b=>b.classList.toggle('on',b.dataset.d===n.d));
+ npPop.querySelectorAll('button[data-acc]').forEach(b=>b.classList.toggle('on',b.dataset.acc===(n.acc||'')));
+ npPop.querySelectorAll('button[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===(n.u||'')));
+ document.getElementById('npDot').classList.toggle('on',!!n.dot);
+ const gr=n.grace||'';document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
+ if(document.activeElement!==document.getElementById('npLy'))document.getElementById('npLy').value=n.ly||'';
+ if(document.activeElement!==document.getElementById('npCh'))document.getElementById('npCh').value=n.chord||'';
+ npPop.style.display='block';
+ if(eln)posPop(eln);
+}
+function editCur(fn){const ref=locNote(SEL_LOC);if(!ref)return;fn(ref.n,ref);const keep=SEL_LOC;src=ser(model);store();render();SEL_LOC=keep;syncPop()}
+function stepNote(delta){
+ const all=[...document.querySelectorAll('#score .n[data-loc]')];if(!all.length)return;
+ const i=all.findIndex(x=>x.dataset.loc===SEL_LOC);const nx=all[Math.max(0,Math.min(all.length-1,(i<0?0:i)+delta))];
+ if(nx){SEL_LOC=nx.dataset.loc;syncPop();nx.scrollIntoView({block:'nearest',behavior:'smooth'})}
+}
+document.getElementById('score').addEventListener('click',e=>{
+ if(!EDIT_MODE)return;
+ if(e.target.closest('input.ch'))return;
+ const eln=e.target.closest('.n[data-loc]');if(!eln)return;
+ e.stopPropagation();SEL_LOC=eln.dataset.loc;syncPop();
+});
+npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>editCur(n=>{n.acc=b.dataset.acc}));
+npPop.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>editCur(n=>{n.u=b.dataset.u}));
+document.getElementById('npDot').onclick=()=>editCur(n=>{n.dot=n.dot?'':'.'});
+document.getElementById('npOctUp').onclick=()=>editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)+1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});
+document.getElementById('npOctDn').onclick=()=>editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)-1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});
+const updGr=()=>editCur(n=>{const d=document.getElementById('npGrD').value,o=document.getElementById('npGrO').value;n.grace=d?d+o:''});
+document.getElementById('npGrD').onchange=updGr;document.getElementById('npGrO').onchange=updGr;
+document.getElementById('npLy').oninput=e=>editCur(n=>{n.ly=e.target.value.replace(/[\{\}\s]/g,'')});
+document.getElementById('npCh').oninput=e=>editCur(n=>{n.chord=e.target.value.trim().replace(/[\[\]\s]/g,'')});
+document.getElementById('npPrev').onclick=()=>stepNote(-1);
+document.getElementById('npNext').onclick=()=>stepNote(1);
+document.getElementById('npIns').onclick=()=>{
+ const ref=locNote(SEL_LOC);if(!ref)return;
+ const {li,wi,ni,w,n}=ref;w.notes.splice(ni+1,0,{acc:'',d:'1',o:n.o||'',u:n.u||'',dot:''});
+ SEL_LOC=li+':'+wi+':'+(ni+1);src=ser(model);store();render();syncPop();
+};
+document.getElementById('npDel').onclick=()=>{
+ const ref=locNote(SEL_LOC);if(!ref)return;
+ const {li,wi,ni,w}=ref;w.notes.splice(ni,1);if(!w.notes.length)model[li].splice(wi,1);
+ const before=[...document.querySelectorAll('#score .n[data-loc]')];
+ const keepIdx=before.findIndex(x=>x.dataset.loc===SEL_LOC);
+ src=ser(model);store();render();
+ const all=[...document.querySelectorAll('#score .n[data-loc]')];
+ if(!all.length){closePop();return}
+ SEL_LOC=all[Math.min(all.length-1,Math.max(0,keepIdx))].dataset.loc;syncPop();
+};
+addEventListener('keydown',e=>{
+ if(!EDIT_MODE||!SEL_LOC)return;
+ if(e.target.closest('input,textarea,select,[contenteditable]')){if(e.key==='Escape'){e.target.blur();closePop()}return}
+ if(e.key==='Escape'){closePop();return}
+ if(e.key==='ArrowLeft'){e.preventDefault();stepNote(-1);return}
+ if(e.key==='ArrowRight'){e.preventDefault();stepNote(1);return}
+ if(e.key==='ArrowUp'){e.preventDefault();document.getElementById('npOctUp').click();return}
+ if(e.key==='ArrowDown'){e.preventDefault();document.getElementById('npOctDn').click();return}
+ if(/^[0-7\-]$/.test(e.key)){e.preventDefault();editCur(n=>{n.d=e.key;if(e.key==='0'||e.key==='-'){n.o='';n.acc=''}})}
+});
 $('#save').onclick=async()=>{
  try{
   let raw=PLAYER_RAW;
@@ -1121,7 +1243,7 @@ function setTwo(v){TWO=v;try{localStorage.setItem('twopage',v?'1':'0')}catch(e){
  document.getElementById('two').textContent=v?'單頁':'雙頁';if(v)window.scrollTo(0,0);applyScale();render();PAGE=0;if(v)goPage(0)}
 document.getElementById('two').onclick=()=>setTwo(!TWO);
 document.getElementById('pgp').onclick=()=>goPage(PAGE-1);document.getElementById('pgn').onclick=()=>goPage(PAGE+1);
-paper.addEventListener('click',e=>{if(!TWO||e.target.closest('input,select,button,textarea,[contenteditable]'))return;const r=paper.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<0.3)goPage(PAGE-1);else if(x>0.7)goPage(PAGE+1)});
+paper.addEventListener('click',e=>{if(!TWO||EDIT_MODE||e.target.closest('input,select,button,textarea,[contenteditable],#notePop'))return;const r=paper.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<0.3)goPage(PAGE-1);else if(x>0.7)goPage(PAGE+1)});
 let tx=null;paper.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
 paper.addEventListener('touchend',e=>{if(!TWO||tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)goPage(PAGE+(dx<0?1:-1))});
 addEventListener('keydown',e=>{if(!TWO||e.target.closest('input,textarea,[contenteditable]'))return;if(e.key==='ArrowRight'||e.key==='PageDown')goPage(PAGE+1);if(e.key==='ArrowLeft'||e.key==='PageUp')goPage(PAGE-1)});
