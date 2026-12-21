@@ -84,6 +84,8 @@ body.editmode .n.selected{background:#bbdefb!important;outline:2px solid #1565c0
 #notePop button{font:inherit;padding:4px 8px;border:1px solid #b0bec5;border-radius:5px;background:#f5f7f8;color:#222;cursor:pointer;min-width:28px}
 #notePop button:hover{background:#e3f2fd;border-color:#64b5f6}
 #notePop button.on{background:#1565c0;color:#fff;border-color:#1565c0;font-weight:bold}
+#notePop #npSlur button{padding:3px 6px;font-size:12.5px;min-width:0}
+#score .n.slurstart{outline:2px dashed #ef6c00;outline-offset:1px;border-radius:4px}
 #notePop button.danger{color:#c62828;border-color:#ef9a9a;background:#fff5f5}
 #notePop button.danger:hover{background:#ffebee}
 #notePop input[type=text],#notePop select{font:inherit;font-size:13.5px;padding:4px 7px;border:1px solid #b0bec5;border-radius:5px}
@@ -359,6 +361,8 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
   <button type="button" data-u="">四分</button><button type="button" data-u="_">八分 _</button><button type="button" data-u="=">十六分 =</button>
   <button type="button" id="npDot" style="margin-left:4px">附點 ·</button>
  </div>
+ <div class="np-row"><span class="np-lbl">連線</span><span id="npSlur" style="display:flex;gap:3px;flex-wrap:wrap;align-items:center"></span></div>
+ <div id="npSlurInfo" style="display:none;font-size:12px;color:#5d4037;margin:-3px 0 6px 50px"></div>
  <div class="np-row"><span class="np-lbl">倚音</span>
   <select id="npGrD"><option value="">無</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
   <select id="npGrO"><option value="">中音</option><option value="'">高音 '</option><option value=",">低音 ,</option></select>
@@ -566,7 +570,7 @@ function store(kind){
  }
  saveLocal();
 }
-function afterJump(){PREV=src;LASTKIND='';ta.value=src;saveLocal();render();updUR();if(locNote(SEL_LOC))syncPop();else closePop()}
+function afterJump(){SLUR_START=null;PREV=src;LASTKIND='';ta.value=src;saveLocal();render();updUR();if(locNote(SEL_LOC))syncPop();else closePop()}
 function undo(){if(!HIST.length)return;FUT.push(src);src=HIST.pop();afterJump()}
 function redo(){if(!FUT.length)return;HIST.push(src);src=FUT.pop();afterJump()}
 function commit(){const f=[...document.querySelectorAll('.ch')],k=f.indexOf(document.activeElement);src=ser(model);store();render();if(k>=0)document.querySelectorAll('.ch')[k].focus()}
@@ -648,7 +652,7 @@ function setAcc(a){editCur((n,ref)=>{
  if(m)Object.assign(n,m);else npMsg('這個調裡無法這樣標記，請切回首調再改。');
 });previewCur()}
 function closePop(){SEL_LOC=null;npPop.style.display='none';document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'))}
-function setEditMode(v){EDIT_MODE=v;document.body.classList.toggle('editmode',v);npBtn.classList.toggle('on',v);npBtn.textContent=v?'✓ 編輯中（點音符）':'✎ 點音編輯';if(!v)closePop()}
+function setEditMode(v){EDIT_MODE=v;if(!v){SLUR_START=null;document.querySelectorAll('#score .n.slurstart').forEach(x=>x.classList.remove('slurstart'))}document.body.classList.toggle('editmode',v);npBtn.classList.toggle('on',v);npBtn.textContent=v?'✓ 編輯中（點音符）':'✎ 點音編輯';if(!v)closePop()}
 npBtn.onclick=()=>setEditMode(!EDIT_MODE);
 document.getElementById('npClose').onclick=closePop;
 function posPop(el){
@@ -656,6 +660,45 @@ function posPop(el){
  let left=Math.max(8,Math.min(innerWidth-pw-8,r.left+r.width/2-pw/2));
  let top=r.bottom+10;if(top+ph>innerHeight-8&&r.top-ph-10>8)top=r.top-ph-10;else top=Math.max(8,Math.min(innerHeight-ph-8,top));
  npPop.style.left=left+'px';npPop.style.top=top+'px';
+}
+/* ===== 面板加減圓滑線／連結線（2026-12 新增） =====
+   譜裡以音符上的 open／close 旗標表示（文字原始碼的 ( )）。配對方式與 render() 相同：依序遇到 ( 記起點、遇到 ) 收尾，不支援巢狀。
+   加線時，先把和新線範圍重疊的舊線移除，避免括號錯亂。頭尾同音高顯示為「連結線」，否則為「圓滑線」。 */
+let SLUR_START=null; /* 「設為起點」選的音（loc）；插音、刪音、復原時取消 */
+const locOf=r=>r.li+':'+r.wi+':'+r.ni;
+function slurPairs(flat){const P=[];let o=null;flat.forEach((r,i)=>{if(r.n.open)o=i;if(r.n.close&&o!==null){P.push([o,i]);o=null}});return P}
+const samePitch=(a,b)=>a.d===b.d&&(a.acc||'')===(b.acc||'')&&(a.o||'')===(b.o||'');
+const slurName=(flat,a,b)=>samePitch(flat[a].n,flat[b].n)&&a!==b?'連結線':'圓滑線';
+function addSlur(locA,locB){
+ const flat=allNoteRefs();let a=flat.findIndex(r=>locOf(r)===locA),b=flat.findIndex(r=>locOf(r)===locB);
+ if(a<0||b<0)return;if(a>b)[a,b]=[b,a];if(a===b){npMsg('起點和終點是同一個音，請選另一個音。');return}
+ let removed=0;for(const [x,y] of slurPairs(flat))if(x<=b&&y>=a){flat[x].n.open=false;flat[y].n.close=false;removed++}
+ flat[a].n.open=true;flat[b].n.close=true;
+ const name=slurName(flat,a,b);SLUR_START=null;
+ src=ser(model);store();render();syncPop();npMsg('已加上'+name+'（第 '+(a+1)+'–'+(b+1)+' 音）'+(removed?'，並取代重疊的舊線':''));
+}
+function delSlur(){
+ const flat=allNoteRefs(),k=flat.findIndex(r=>locOf(r)===SEL_LOC),p=slurPairs(flat).find(([x,y])=>x<=k&&k<=y);if(!p)return;
+ const name=slurName(flat,p[0],p[1]);flat[p[0]].n.open=false;flat[p[1]].n.close=false;
+ src=ser(model);store();render();syncPop();npMsg('已刪除'+name+'（第 '+(p[0]+1)+'–'+(p[1]+1)+' 音）');
+}
+function syncSlur(){
+ const box=document.getElementById('npSlur'),info=document.getElementById('npSlurInfo');box.innerHTML='';
+ const flat=allNoteRefs(),k=flat.findIndex(r=>locOf(r)===SEL_LOC);if(k<0)return;
+ if(SLUR_START&&!flat.some(r=>locOf(r)===SLUR_START))SLUR_START=null;
+ const btn=(t,fn,cls,title)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;if(title)b.title=title;b.onclick=fn;box.appendChild(b);return b};
+ const nx=btn('⌒下一音',()=>flat[k+1]&&addSlur(SEL_LOC,locOf(flat[k+1])),'','把這個音和下一個音連起來');nx.disabled=!flat[k+1];
+ if(!SLUR_START)btn('設為起點',()=>{SLUR_START=SEL_LOC;syncPop()},'','要連好幾個音時：先在第一個音按這裡，再到最後一個音按「連到這裡」');
+ else if(SLUR_START===SEL_LOC)btn('取消起點',()=>{SLUR_START=null;syncPop()});
+ else{btn('⌒連到這裡',()=>addSlur(SLUR_START,SEL_LOC),'on');btn('取消',()=>{SLUR_START=null;syncPop()})}
+ const p=slurPairs(flat).find(([x,y])=>x<=k&&k<=y);
+ if(p)btn('刪除此線',delSlur,'danger');
+ const msgs=[];
+ if(p)msgs.push('這個音在第 '+(p[0]+1)+'–'+(p[1]+1)+' 音的'+slurName(flat,p[0],p[1])+'上');
+ if(SLUR_START){const s0=flat.findIndex(r=>locOf(r)===SLUR_START);msgs.push(SLUR_START===SEL_LOC?'已設為起點，請點最後一個音，再按「⌒連到這裡」':'起點是第 '+(s0+1)+' 音（橘色虛線框）')}
+ info.textContent=msgs.join('；');info.style.display=msgs.length?'block':'none';
+ document.querySelectorAll('#score .n.slurstart').forEach(x=>x.classList.remove('slurstart'));
+ if(SLUR_START){const e=document.querySelector(`#score .n[data-loc="${SLUR_START}"]`);if(e)e.classList.add('slurstart')}
 }
 function syncPop(){
  const ref=locNote(SEL_LOC);if(!ref){closePop();return}
@@ -672,6 +715,7 @@ function syncPop(){
  document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
  if(document.activeElement!==document.getElementById('npLy'))document.getElementById('npLy').value=n.ly||'';
  if(document.activeElement!==document.getElementById('npCh'))document.getElementById('npCh').value=n.chord||'';
+ syncSlur();
  npPop.style.display='block';
  if(eln)posPop(eln);
 }
@@ -721,7 +765,7 @@ document.getElementById('npCh').oninput=e=>editCur(n=>{n.chord=e.target.value.tr
 document.getElementById('npPrev').onclick=()=>stepNote(-1);
 document.getElementById('npNext').onclick=()=>stepNote(1);
 document.getElementById('npIns').onclick=()=>{
- const ref=locNote(SEL_LOC);if(!ref)return;
+ const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
  const {li,wi,ni,w,n}=ref;w.notes.splice(ni+1,0,{acc:'',d:'1',o:n.o||'',u:n.u||'',dot:''});
  SEL_LOC=li+':'+wi+':'+(ni+1);src=ser(model);store();render();syncPop();
 };
@@ -729,7 +773,7 @@ document.getElementById('npIns').onclick=()=>{
    圓滑線／連結線的起點移到下一個音、終點移到前一個音，不會留下只有一邊的括號 */
 function allNoteRefs(){const r=[];model.forEach((l,li)=>l.forEach((w,wi)=>{if(w.notes)w.notes.forEach((n,ni)=>r.push({li,wi,ni,w,n}))}));return r}
 document.getElementById('npDel').onclick=()=>{
- const ref=locNote(SEL_LOC);if(!ref)return;
+ const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
  const {li,wi,ni,w,n}=ref;
  const flat=allNoteRefs(),k=flat.findIndex(x=>x.n===n),prev=flat[k-1]&&flat[k-1].n,next=flat[k+1]&&flat[k+1].n;
  const msg=[];
