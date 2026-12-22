@@ -86,6 +86,11 @@ body.editmode .m{padding-top:14px}
 .edno b{color:#c62828;margin-left:4px}
 #score .n.slurstart{outline:2px dashed #ef6c00;outline-offset:1px;border-radius:4px}
 #staff .edsel,#staff .edsel path{fill:#1565c0!important}
+#staffwrap{position:relative}#edOv{position:absolute;left:0;top:0;pointer-events:none}#edOv>div{position:absolute;box-sizing:border-box;border-radius:4px}
+#edOv .ovin{background:#8bc34a55}#edOv .ovsel{background:#64b5f655;outline:2px solid #1565c0}body.inputmode #edOv .ovsel{background:#ffb74d66;outline-color:#ef6c00}#edOv .ovst{outline:2px dashed #ef6c00}
+#edOv .ovno{font:11px Arial,sans-serif;color:#90a4ae;white-space:nowrap}#edOv .ovno b{color:#c62828;margin-left:4px}
+body.editmode.show-staff #staff{cursor:pointer}
+#npPitch small{font-size:10px;font-weight:normal;margin-left:2px;opacity:.8}
 #notePop{display:none;flex-basis:100%;color:#eceff1;font-size:14px}
 body.editmode #notePop{display:block}
 body.editmode #bar>*:not(#notePop){display:none!important}
@@ -116,7 +121,7 @@ body.inputmode #notePop #edInp.on{background:#ffb74d}
 #edHelpBox>div{background:#fff;max-width:720px;margin:0 auto;border-radius:10px;padding:16px 22px;font-size:15px;line-height:1.7}
 #edHelpBox h3{margin:0 0 6px}#edHelpX{float:right}#edHelpBox td{padding:3px 12px 3px 0}#edHelpBox td:nth-child(odd){font-weight:bold;white-space:nowrap}
 @media(max-width:700px){#notePop .np-row{flex-wrap:nowrap;overflow-x:auto}#notePop .np-tab{flex-wrap:nowrap}#notePop .np-row>*{flex:none}#notePop .np-stat{flex-wrap:wrap}}
-@media print{#npMsg,#edText,#edHelpBox,.edno{display:none!important}body.editmode .m{padding-top:0}.n.insel{background:transparent!important}}
+@media print{#npMsg,#edText,#edHelpBox,.edno,#edOv{display:none!important}body.editmode .m{padding-top:0}.n.insel{background:transparent!important}}
 /* Some basic CSS to make the Audio controls in abcjs presentable. */
 
 .abcjs-inline-audio {
@@ -366,7 +371,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
 <div id="paper">
  <h1 contenteditable id="ttl"></h1>
  <div class="meta"><span><span id="key"></span><span id="fixinfo"></span></span><span contenteditable id="credit"></span></div>
- <div id="staffwrap"><div id="staff"></div></div>
+ <div id="staffwrap"><div id="staff"></div><div id="edOv"></div></div>
  <div id="score"></div>
  <div class="foot" contenteditable id="foot"></div>
 </div>
@@ -422,7 +427,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
 <input type="text" id="edText" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
 <div id="edHelpBox"><div>
  <button type="button" id="edHelpX" class="danger">關閉</button><h3>怎麼編輯</h3>
- <p><b>選取修改</b>：點譜上的音，再按上面的按鈕改音高、長度。改完不會跳走，可以接著點下一個音。</p>
+ <p><b>選取修改</b>：顯示簡譜時在簡譜上編輯，顯示五線譜時在五線譜上編輯（「檢視」分頁可切換）。點譜上的音，再按上面的按鈕改音高、長度。改完不會跳走，可以接著點下一個音。</p>
  <p><b>連續輸入</b>：先選長度，再按 1–7（0 是休止符，– 是延長）。每按一次就寫進橘色格子，然後自動往下一格；寫到曲尾會自動加新小節。高低音會自動選離前一個音最近的八度，不對再按 ↑↓ 或高、低 8 度。</p>
  <p><b>打歌詞</b>：按「連續打歌詞」，可以一次打一整句，按 Enter 就會一個音放一個字。</p>
  <p><b>小節拍數</b>：拍數不對的小節會標紅字「多 1 拍」「少 ½ 拍」。</p>
@@ -967,6 +972,7 @@ function deleteSel(){
 }
 function copySel(){
  const R=selRefs();if(!R.length){curNote();return false}
+ if(staffEd()){const f=allNoteRefs();let i=f.findIndex(r=>r.n===R[R.length-1].n)+1;while(f[i]&&f[i].n.d==='-')R.push(f[i++])}
  const ms=measureList(),B=[],flat=allNoteRefs(),pr=slurPairs(flat),S=new Set(R.map(r=>r.n));
  const o=new Set(),c=new Set();pr.forEach(([a,b])=>{if(S.has(flat[a].n)&&S.has(flat[b].n)){o.add(flat[a].n);c.add(flat[b].n)}});
  let tri=null;
@@ -976,7 +982,7 @@ function copySel(){
   if(n.d==='-'&&l&&!l.tri){l.t+=nLen(n);if(c.has(n))l.c=true;continue}
   B.push({d:n.d==='-'?'0':n.d,o:n.o,acc:n.acc,ly:n.ly,chord:n.chord,grace:n.grace,t:nLen(n),op:o.has(n),c:c.has(n)});
  }
- CLIP=B;npMsg('已複製 '+R.length+' 個音。點要貼上的位置，再按「貼上」。');return true;
+ CLIP=B;npMsg('已複製 '+R.filter(r=>!staffEd()||r.n.d!=='-').length+' 個音。點要貼上的位置，再按「貼上」。');return true;
 }
 function pasteClip(){
  if(!CLIP){npMsg('還沒有複製任何音。');return}const r=curNote();if(!r)return;
@@ -1091,9 +1097,9 @@ document.getElementById('npLyL').onclick=()=>shiftLyrics(-1);
 document.getElementById('npLyR').onclick=()=>shiftLyrics(1);
 {const sc=document.getElementById('npLyScope');sc.value=LY_SCOPE;sc.onchange=()=>{LY_SCOPE=sc.value;try{localStorage.setItem('lyShiftScope',LY_SCOPE)}catch(e){}}}
 /* ===== 編輯介面（2026-12-22 改版）：工具列、選取、鍵盤、直接在譜上打字 ===== */
-let TEXT=null,ED_TWO=false,ED_JP=true,TAB='ly';try{TAB=localStorage.getItem('edTab')||'ly'}catch(e){}
+let TEXT=null,ED_TWO=false,ED_JP=true,ED_TAB=false,TAB='ly';try{TAB=localStorage.getItem('edTab')||'ly'}catch(e){}
 const elAt=loc=>loc&&document.querySelector(`#score .n[data-loc="${loc}"]`);
-function closePop(){SEL_LOC=null;ANCHOR=null;LAST_IN=null;document.querySelectorAll('.n.selected,.n.insel').forEach(x=>x.classList.remove('selected','insel'));if(EDIT_MODE)syncPop()}
+function closePop(){SEL_LOC=null;ANCHOR=null;LAST_IN=null;document.querySelectorAll('.n.selected,.n.insel').forEach(x=>x.classList.remove('selected','insel'));syncPop()}
 /* 連續輸入時自動加在曲尾、但沒用到的空白小節，離開時收掉 */
 function dropAutoBar(){
  if(!AUTO_BAR)return;AUTO_BAR=false;const ms=measureList(),m=ms[ms.length-1];if(ms.length<2||m.items.some(x=>x.w||x.n.d!=='0'||x.n.chord||x.dyn.length))return;
@@ -1104,15 +1110,15 @@ function setInput(v){if(!v&&INPUT)dropAutoBar();INPUT=v;LAST_IN=null;ANCHOR=null
 function setEditMode(v){
  if(v===EDIT_MODE)return;closeText();if(!v)setInput(false);
  const b=document.getElementById('bar'),h0=b.offsetHeight,y=scrollY;
- if(v){ED_TWO=TWO;ED_JP=VIEWS.jp;if(TWO)setTwo(false);if(!VIEWS.jp){VIEWS.jp=true;syncViews(false)}}
+ if(v){ED_TWO=TWO;ED_JP=VIEWS.jp;ED_TAB=!VIEWS.jp&&!VIEWS.staff;if(TWO)setTwo(false);if(!VIEWS.jp&&!VIEWS.staff){VIEWS.jp=true;syncViews(false)}}
  EDIT_MODE=v;document.body.classList.toggle('editmode',v);moveView(v);SLUR_START=null;RANGE_ARM=false;
- if(!v){INPUT=false;document.body.classList.remove('inputmode');closePop();document.getElementById('npMsg').style.display='none';if(!ED_JP&&(VIEWS.staff||VIEWS.gtab||VIEWS.utab)){VIEWS.jp=false;syncViews(false)}}
+ if(!v){INPUT=false;document.body.classList.remove('inputmode');closePop();document.getElementById('npMsg').style.display='none';if(!ED_JP&&VIEWS.jp&&(VIEWS.gtab||VIEWS.utab)&&ED_TAB){VIEWS.jp=false;syncViews(false)}}
  render();
  if(!v){if(ED_TWO)setTwo(true);else window.scrollTo(0,Math.max(0,y+b.offsetHeight-h0));return}
  window.scrollTo(0,y>0?Math.max(0,y+b.offsetHeight-h0):0);
  /* 一進來就選好畫面上第一個音，馬上可以用鍵盤 */
- const top=b.getBoundingClientRect().bottom,e=[...document.querySelectorAll('#score .n[data-loc]')].find(x=>x.getBoundingClientRect().top>=top);
- if(e)SEL_LOC=e.dataset.loc;syncPop();
+ const top=b.getBoundingClientRect().bottom,r=allNoteRefs().find(r=>{const q=boxOf(locOf(r));return q&&q.top>=top});
+ if(r)SEL_LOC=locOf(r);syncPop();
 }
 npBtn.onclick=()=>setEditMode(true);
 /* 編輯時把「顯示、字級、首調／固定調、文字原始碼、另存檔案」搬進「檢視」分頁，離開時搬回原位 */
@@ -1124,16 +1130,20 @@ document.getElementById('bar').appendChild(npPop);
 npPop.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 /* 選取的音如果在畫面外（或被工具列蓋住）才捲動，而且只捲必要的距離 */
 function ensureVisible(){
- const e=elAt(SEL_LOC);if(!e)return;const r=e.getBoundingClientRect(),top=document.getElementById('bar').getBoundingClientRect().bottom+8,bot=innerHeight-40;
+ const r=boxOf(SEL_LOC);if(!r)return;const top=document.getElementById('bar').getBoundingClientRect().bottom+8,bot=innerHeight-40;
  if(r.top<top)window.scrollBy(0,r.top-top-20);else if(r.bottom>bot)window.scrollBy(0,r.bottom-bot+60);
 }
 const beatTxt=t=>{const q=t/4,w=Math.floor(q+1e-6),f=Math.round((q-w)*4);const F=['','¼','½','¾'][f]||'';return(w||!F?w:'')+F};
 /* 小節編號與拍數檢查 */
+function barWarn(ms,i){
+ const m=ms[i],df=m.dur-m.cap,edge=i===0||i===ms.length-1;
+ if(Math.abs(df)<=0.01||(df<0&&(edge||(m.bar&&m.bar.v===':|')||m.rep||(ms[i-1].bar&&ms[i-1].bar.v===':|'))))return null;
+ const b=document.createElement('b');b.textContent=(df>0?'多 ':'少 ')+beatTxt(Math.abs(df))+' 拍';return b;
+}
 function markBars(ms){
  document.querySelectorAll('#score .edno').forEach(x=>x.remove());if(!EDIT_MODE)return;
  ms.forEach((m,i)=>{const e=m.items.find(x=>x.n&&x.n.el),M=e&&e.n.el.closest('.m');if(!M)return;
-  const s=document.createElement('span');s.className='edno';s.textContent=i+1;const df=m.dur-m.cap,edge=i===0||i===ms.length-1;
-  if(Math.abs(df)>0.01&&!(df<0&&(edge||(m.bar&&m.bar.v===':|')||m.rep||(ms[i-1].bar&&ms[i-1].bar.v===':|')))){const b=document.createElement('b');b.textContent=(df>0?'多 ':'少 ')+beatTxt(Math.abs(df))+' 拍';s.appendChild(b)}
+  const s=document.createElement('span');s.className='edno';s.textContent=i+1;const b=barWarn(ms,i);if(b)s.appendChild(b);
   M.appendChild(s)});
 }
 function syncSlur(){
@@ -1152,13 +1162,53 @@ function syncSlur(){
  const msgs=[];if(p)msgs.push('這個音在'+slurName(flat,p[0],p[1])+'上');if(SLUR_START===SEL_LOC)msgs.push('請點最後一個音，再按「⌒ 連到這裡」');info.textContent=msgs.join('；');
  const e=elAt(SLUR_START);if(e)e.classList.add('slurstart');
 }
-function hlStaff(){
- document.querySelectorAll('#staff .edsel').forEach(x=>x.classList.remove('edsel'));if(!EDIT_MODE||!VIEWS.staff||!visualObj||!SEL_LOC)return;
- const f=allNoteRefs();let i=f.findIndex(r=>locOf(r)===SEL_LOC),m;for(;i>=0&&!m;i--){const loc=locOf(f[i]);m=ABCMAP.find(x=>x.el&&x.el.dataset.loc===loc)}
- if(!m)return;try{const x=visualObj.getElementFromChar(m.b-1);const s=x&&x.abselem&&x.abselem.elemset;(s||[]).forEach(g=>g&&g.classList&&g.classList.add('edsel'))}catch(e){}
+/* ===== 五線譜編輯（2026-12-23 新增） =====
+   顯示五線譜時按編輯，就直接在五線譜上選取、輸入、打歌詞；資料仍是同一份簡譜 model。
+   staffGeo()：每次重畫後，由 abcjs 的音符元素（startChar → ABCMAP → 簡譜音符）算出各音在畫面上的位置。
+   選取框、輸入格、小節編號、拍數提示都畫在 #edOv 疊層上，不動 abcjs 的 SVG。
+   延長線「–」在五線譜上沒有自己的位置，一律當作它所屬的音。 */
+const staffEd=()=>EDIT_MODE&&VIEWS.staff&&!VIEWS.jp;
+let GEO=null,GEO_FOR=null;
+function staffGeo(){
+ if(GEO&&GEO_FOR===visualObj)return GEO;GEO_FOR=visualObj;GEO={at:new Map(),sys:[]};if(!visualObj)return GEO;
+ const wrap=document.getElementById('staffwrap'),w0=wrap.getBoundingClientRect(),z=w0.width/wrap.offsetWidth||1;GEO.z=z;
+ const R=e=>{const r=e.getBoundingClientRect();return{l:(r.left-w0.left)/z,r:(r.right-w0.left)/z,t:(r.top-w0.top)/z,b:(r.bottom-w0.top)/z}};
+ const staves=[...document.querySelectorAll('#staff .abcjs-staff')].map(R);let si=0;
+ (visualObj.lines||[]).forEach(L=>{if(!L.staff)return;const st=staves[si++];if(!st)return;const sys={...st,n:[]};GEO.sys.push(sys);
+  L.staff[0].voices.forEach(V=>V.forEach(x=>{
+   if(x.el_type!=='note'||!x.abselem||x.startChar==null)return;const m=abcEntryAt(x.startChar),loc=m&&m.el&&m.el.dataset.loc;if(!loc)return;
+   const E=(x.abselem.elemset||[]).filter(e=>e&&e.getBoundingClientRect);if(!E.length)return;
+   const q=E.map(R),heads=E.flatMap(e=>[...e.querySelectorAll('.abcjs-notehead')]).map(R),h=heads[0]||q[0],T=c=>{for(const e of E){const t=e.matches(c)?e:e.querySelector(c);if(t)return R(t)}return null};
+   const g={loc,sys,l:h.l,r:h.r,t:Math.min(st.t,...q.map(k=>k.t)),b:Math.max(st.b,...q.map(k=>k.b)),E,ly:T('.abcjs-lyric'),ch:T('.abcjs-chord')};
+   if(!GEO.at.has(loc))GEO.at.set(loc,[]);GEO.at.get(loc).push(g);sys.n.push(g)}))});
+ return GEO;
 }
+/* 某個音目前在畫面上的位置（視窗座標） */
+function boxOf(loc){
+ if(!staffEd()){const e=elAt(loc);return e?e.getBoundingClientRect():null}
+ const r=locNote(loc),h=r&&allNoteRefs().find(x=>x.n===headOf(r.n)),g=h&&(staffGeo().at.get(locOf(h))||[])[0];if(!g)return null;
+ const w=document.getElementById('staffwrap').getBoundingClientRect(),z=GEO.z;return{left:w.left+g.l*z,right:w.left+g.r*z,top:w.top+g.t*z,bottom:w.top+g.b*z,g,z};
+}
+function drawOv(ms,R){
+ const o=document.getElementById('edOv');o.innerHTML='';document.querySelectorAll('#staff .edsel').forEach(x=>x.classList.remove('edsel'));if(!staffEd())return;
+ const G=staffGeo(),add=(c,x,y,w,h,t)=>{const d=document.createElement('div');d.className=c;d.style.cssText='left:'+x+'px;top:'+y+'px;'+(w!=null?'width:'+w+'px;height:'+h+'px':'');if(t)d.append(...t);o.appendChild(d)};
+ const box=(loc,c)=>(G.at.get(loc)||[]).forEach(g=>{add(c,g.l-5,g.t-4,g.r-g.l+10,g.b-g.t+8);if(c!=='ovst')g.E.forEach(e=>e.classList.add('edsel'))});
+ R.forEach(r=>{const l=locOf(r);if(l!==SEL_LOC)box(l,'ovin')});if(SLUR_START)box(SLUR_START,'ovst');if(SEL_LOC)box(SEL_LOC,'ovsel');
+ const refs=new Map(allNoteRefs().map(r=>[r.n,locOf(r)]));
+ ms.forEach((m,i)=>{const f=m.items.find(x=>x.n&&G.at.has(refs.get(x.n)));if(!f)return;const g=G.at.get(refs.get(f.n))[0],t=[document.createTextNode(i+1)],b=barWarn(ms,i);if(b)t.push(b);
+  if(g.ch)add('ovno',g.ch.r+5,g.ch.t+4,null,null,t);else add('ovno',g.l-4,g.sys.t-22,null,null,t)});
+}
+document.getElementById('staff').addEventListener('click',e=>{
+ if(!staffEd())return;const G=staffGeo(),w=document.getElementById('staffwrap').getBoundingClientRect(),x=(e.clientX-w.left)/G.z,y=(e.clientY-w.top)/G.z;
+ /* 先找最近的一行，再找最近的音，手指不用點得很準 */
+ const dy=s=>y<s.t?s.t-y:y>s.b?y-s.b:0,s=G.sys.filter(s=>s.n.length).sort((a,b)=>dy(a)-dy(b))[0];if(!s)return;
+ const dx=g=>x<g.l?g.l-x:x>g.r?x-g.r:0,g=[...s.n].sort((a,b)=>dx(a)-dx(b))[0];
+ const ext=(e.shiftKey||RANGE_ARM)&&!!SEL_LOC&&!INPUT;RANGE_ARM=false;select(g.loc,ext);if(!ext)previewCur();
+});
 function syncPop(){
- if(!EDIT_MODE)return;const ref=locNote(SEL_LOC),q=id=>document.getElementById(id);if(!ref)SEL_LOC=null;
+ if(!EDIT_MODE){document.getElementById('edOv').innerHTML='';return}
+ if(staffEd()){const hl=l=>{const r=locNote(l);if(!r||r.n.d!=='-')return l;const h=headOf(r.n);return locOf(allNoteRefs().find(x=>x.n===h))};SEL_LOC=hl(SEL_LOC);if(ANCHOR){ANCHOR=hl(ANCHOR);if(ANCHOR===SEL_LOC)ANCHOR=null}}
+ const ref=locNote(SEL_LOC),q=id=>document.getElementById(id);if(!ref)SEL_LOC=null;
  document.querySelectorAll('#score .n.selected,#score .n.insel').forEach(x=>x.classList.remove('selected','insel'));
  const R=ref?selRefs():[];if(R.length>1)R.forEach(r=>{const e=elAt(locOf(r));if(e)e.classList.add('insel')});
  const e=elAt(SEL_LOC);if(e)e.classList.add('selected');
@@ -1169,7 +1219,7 @@ function syncPop(){
  npPop.querySelectorAll('#npPitch button').forEach(b=>b.classList.toggle('on',!INPUT&&!!fv&&b.dataset.d===fv.d));
  npPop.querySelectorAll('button[data-acc]').forEach(b=>b.classList.toggle('on',!!pn&&isP(pn)&&b.dataset.acc===fv.a&&fv.a!==''));
  const [bt,dot]=splitT(curT());npPop.querySelectorAll('#edDur button[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===bt));q('npDot').classList.toggle('on',!!dot);
- syncSlur();hlStaff();
+ syncSlur();drawOv(ms,R);letterBtns(ref);
  const T=q('npTitle');if(!ref){T.textContent='點譜上的音符開始編輯。';q('npLy').value=q('npCh').value='';return}
  const f=findIt(ms,n),m=f.m,x=m.items[f.i];q('edTri').classList.toggle('on',!!x.tri);
  let gr=n.grace||'';if(gr&&FIX){const g=fixd(+gr[0],gr.slice(1),keyAt(ref.li,ref.wi));gr=g.d+(g.o?g.o[0]:'')}
@@ -1184,9 +1234,14 @@ function syncPop(){
  if(Math.abs(df)>0.01&&!(m.off>0)){const b=document.createElement('b');b.textContent='這個小節'+(df>0?'多':'少')+'了 '+beatTxt(Math.abs(df))+' 拍';T.appendChild(b)}
 }
 /* 只改音符屬性（歌詞、和弦、倚音），不動拍子 */
+function letterBtns(ref){
+ const on=staffEd(),key=ref?keyAt(ref.li,ref.wi):keys()[0]||'C';
+ npPop.querySelectorAll('#npPitch button').forEach(b=>{const d=b.dataset.d;b.textContent=d==='-'?(on?'延長':'–'):d;
+  if(on&&/[1-7]/.test(d)){const p=FIX?{step:'CDEFGAB'[d-1],alter:0}:pitchOf(+d,'',key,melTonic(key),''),t=document.createElement('small');t.textContent=p.step+(p.alter>0?'♯':p.alter<0?'♭':'');b.appendChild(t)}});
+}
 function editCur(fn,kind){const ref=curNote();if(!ref)return;fn(ref.n,ref);src=ser(model);store(kind);render();syncPop()}
 function stepNote(delta,ext){
- const f=allNoteRefs();if(!f.length)return;const i=f.findIndex(r=>locOf(r)===SEL_LOC),j=Math.max(0,Math.min(f.length-1,i<0?0:i+delta));
+ const f=allNoteRefs().filter((r,i)=>!staffEd()||r.n.d!=='-'||!i);if(!f.length)return;const i=f.findIndex(r=>locOf(r)===SEL_LOC),j=Math.max(0,Math.min(f.length-1,i<0?0:i+delta));
  select(locOf(f[j]),ext);ensureVisible();if(!ext)previewCur();
 }
 /* 升降半音（鍵盤 ↑↓）：首調往上用 ♯、往下用 ♭ 的寫法；
@@ -1207,7 +1262,7 @@ document.getElementById('score').addEventListener('click',e=>{
 });
 /* ---- 從這裡播放 ---- */
 let STAFF_T=0;
-function flushStaff(){if(STAFF_T){clearTimeout(STAFF_T);STAFF_T=0;keepScroll(renderStaff);hlStaff()}}
+function flushStaff(){if(STAFF_T){clearTimeout(STAFF_T);STAFF_T=0;if(staffEd()){resetSynth();return}keepScroll(()=>renderStaff())}}
 function keepScroll(fn){const y=scrollY,b=document.body;b.style.minHeight=document.documentElement.scrollHeight+'px';try{fn()}finally{b.style.minHeight='';if(Math.abs(scrollY-y)>1)window.scrollTo(0,y)}}
 function playHere(){
  if(!synthCtl)return;if(synthCtl.isStarted){synthCtl.play();return} /* abcjs 的 play() 再呼叫一次就是暫停 */
@@ -1217,14 +1272,19 @@ function playHere(){
 }
 /* ---- 直接在譜上打歌詞／和弦：空白鍵或 Enter 跳下一個音；一次打多個字時，一個音放一個字 ---- */
 const edText=document.getElementById('edText');
-function textSlots(){const f=allNoteRefs();return TEXT&&TEXT.k==='ly'?lyricSlots(f).map(i=>f[i]):f}
+function textSlots(){const f=allNoteRefs();return TEXT&&TEXT.k==='ly'?lyricSlots(f).map(i=>f[i]):staffEd()?f.filter(r=>r.n.d!=='-'):f}
 function openText(k){
  const r=curNote();if(!r)return;TEXT={k};const f=allNoteRefs(),i=f.findIndex(x=>x.n===r.n),S=textSlots();
  const t=S.find(x=>f.indexOf(f.find(y=>y.n===x.n))>=i);if(!t){TEXT=null;npMsg('後面沒有可以放歌詞的音。');return}
  if(INPUT)setInput(false);select(locOf(t));ensureVisible();placeText();
 }
+function textBox(k){
+ if(!staffEd())return elAt(SEL_LOC).querySelector(k==='ly'?'.ly':'.ch').getBoundingClientRect();
+ const {left,g,z}=boxOf(SEL_LOC),w=document.getElementById('staffwrap').getBoundingClientRect(),own=k==='ly'?g.ly:g.ch,any=own||(g.sys.n.find(x=>k==='ly'?x.ly:x.ch)||{})[k==='ly'?'ly':'ch'];
+ const t=any?any.t:k==='ly'?g.b+8:g.sys.t-34,h=any?any.b-any.t:20;return{left,top:w.top+t*z,height:h*z};
+}
 function placeText(){
- const e=elAt(SEL_LOC),n=locNote(SEL_LOC).n,b=e.querySelector(TEXT.k==='ly'?'.ly':'.ch').getBoundingClientRect(),h=Math.max(28,b.height+6);
+ const n=locNote(SEL_LOC).n,b=textBox(TEXT.k),h=Math.max(28,b.height+6);
  edText.style.cssText='display:block;left:'+Math.max(2,Math.min(document.documentElement.clientWidth-(TEXT.k==='ly'?100:92),b.left-4)+scrollX)+'px;top:'+(b.top+scrollY-3)+'px;width:'+(TEXT.k==='ly'?96:88)+'px;height:'+h+'px;font-size:'+Math.max(16,b.height*0.7)+'px';
  TEXT.old=(TEXT.k==='ly'?n.ly:n.chord)||'';edText.value=TEXT.old;edText.focus({preventScroll:true});edText.select();
 }
@@ -1854,7 +1914,7 @@ function toABC(){
   if(!e.tri)POS+=e.dur;else POS+=e.dur*2/3;
   if(e.tieStart)s+='-';
   if(e.slurStop)s+=')';
-  {const a=out.length+line.length+(e.ws?1:0);ABCMAP.push({a,b:a+s.length,el:e.el})}
+  {const a=out.length+line.length;ABCMAP.push({a:a+(e.ws?1:0),b:a+s.length,el:e.el})} /* 2026-12-23 修正：結尾原本多算一格，相連音符的第二個音會對到第一個 */
   line+=s;
   if(e.t==='n')ly.push(e.ly?e.ly.replace(/[\s\-_*~|]/g,''):'*');
   if(e.t==='n')for(let i=0;i<EXTRA;i++)ly.push('*');
@@ -1923,11 +1983,12 @@ function follow(el){
  const r=el.getBoundingClientRect(),top=document.getElementById('bar').getBoundingClientRect().bottom;
  if(r.bottom>innerHeight*0.78||r.top<top+8)window.scrollTo({top:scrollY+r.top-top-innerHeight*0.12,behavior:'smooth'});
 }
-function renderStaff(){
+/* noSynth：五線譜編輯中只重畫，播放資料等停手 0.3 秒再更新 */
+function renderStaff(noSynth){
  if(!window.ABCJS)return;
  try{
   const pw=Math.max(300,TWO?(paper.clientWidth-GAP)/2-8:document.getElementById('paper').clientWidth-60);
-  const opt={clickListener:staffClick,responsive:'resize',add_classes:true,oneSvgPerLine:TWO||(typeof PRINTING!=='undefined'&&PRINTING),staffwidth:pw,paddingleft:0,paddingright:0,format:{gchordfont:'Arial 15 bold',vocalfont:'sans-serif 14',titlefont:'sans-serif 1'}};
+  const opt={clickListener:staffClick,selectionColor:EDIT_MODE?'currentColor':'#ff0000',responsive:'resize',add_classes:true,oneSvgPerLine:TWO||(typeof PRINTING!=='undefined'&&PRINTING),staffwidth:pw,paddingleft:0,paddingright:0,format:{gchordfont:'Arial 15 bold',vocalfont:'sans-serif 14',titlefont:'sans-serif 1'}};
   if(pw<850)opt.wrap={minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:pw<550?2:3};
   visualObj=ABCJS.renderAbc('staff',toABC(),opt)[0];patchAudio();
   if(ABCJS.synth.supportsAudio()){
@@ -1935,7 +1996,7 @@ function renderStaff(){
     /* 2026-12-22 修正：直接按播放鍵時 abcjs 會自己呼叫 go() 建立新的計時器，要在這裡也套用 rit／延長的時間伸縮，
        否則亮燈與進度條會比聲音快 */
     const go0=synthCtl.go.bind(synthCtl);synthCtl.go=(...a)=>go0(...a).then(r=>{warpTimer();return r});}
-   resetSynth();
+   if(!noSynth)resetSynth();
   }else document.getElementById('audio').textContent='這個瀏覽器不支援播放';
  }catch(err){console.log(err)}
 }
@@ -1966,7 +2027,8 @@ function seekToNote(nEl){
  }
 }
 function staffClick(abcelem){if(!abcelem||abcelem.startChar==null)return;const c=abcelem.startChar;
- if(EDIT_MODE){const r=abcEntryAt(c);if(r&&r.el&&r.el.dataset.loc){const x=RANGE_ARM;RANGE_ARM=false;select(r.el.dataset.loc,x);if(!x)previewCur()}return}seekWhere(sc=>sc===c)}
+ if(EDIT_MODE)return; /* 編輯時由 #staff 的 click 處理 */
+ seekWhere(sc=>sc===c)}
 document.getElementById('score').addEventListener('click',e=>{
  if(EDIT_MODE||e.target.closest('input,select,button,textarea,[contenteditable]'))return;
  const nEl=e.target.closest('.n[data-loc]');if(!nEl)return;
@@ -2083,6 +2145,7 @@ try{
  else if(localStorage.getItem('view')==='staff')VIEWS={jp:false,staff:true,gtab:false,utab:false};
  GOCT=localStorage.getItem('guitarOct')||'auto';UOCT=localStorage.getItem('ukeOct')||'auto';
 }catch(e){}
+if(VIEWS.jp&&VIEWS.staff)VIEWS.staff=false; /* 舊設定可能兩種都開 */
 function syncViews(rerender){
  try{localStorage.setItem('views',JSON.stringify(VIEWS))}catch(e){}
  document.body.classList.toggle('show-jp',!!VIEWS.jp);
@@ -2097,8 +2160,11 @@ function syncViews(rerender){
 }
 document.querySelectorAll('#views button[data-v]').forEach(b=>b.onclick=()=>{
  const k=b.dataset.v,on=['jp','staff','gtab','utab'].filter(x=>VIEWS[x]);
+ /* 簡譜、五線譜只能顯示其中一種（2026-12-23）；六線／四線譜仍可加在任一種旁邊 */
  if(VIEWS[k]&&on.length<=1)return;
- VIEWS[k]=!VIEWS[k];syncViews(true);if(TWO)goPage(PAGE);
+ closeText();VIEWS[k]=!VIEWS[k];if(VIEWS[k]&&k==='jp')VIEWS.staff=false;if(VIEWS[k]&&k==='staff')VIEWS.jp=false;
+ if(EDIT_MODE&&!VIEWS.jp&&!VIEWS.staff)VIEWS[k==='staff'?'staff':'jp']=true;
+ syncViews(true);if(TWO)goPage(PAGE);if(EDIT_MODE){syncPop();ensureVisible()}
 });
 {const gs=document.getElementById('goct'),us=document.getElementById('uoct');
  gs.value=GOCT;us.value=UOCT;
@@ -2107,7 +2173,7 @@ document.querySelectorAll('#views button[data-v]').forEach(b=>b.onclick=()=>{
 document.getElementById('xml').onclick=()=>{const t=document.querySelector('h1').textContent.trim();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toMusicXML()],{type:'application/vnd.recordare.musicxml+xml'}));a.download=t+'.musicxml';document.body.appendChild(a);a.click();a.remove()};
 /* 重畫時鎖住捲動位置（清空譜面會讓頁面瞬間變短、畫面跳到最上面）；
    編輯中，五線譜與播放資料等停手 0.3 秒才更新，連續修改才不會卡 */
-{const _r=render;render=function(){keepScroll(()=>{_r();drawHairs();if(!EDIT_MODE)renderStaff()});
+{const _r=render;render=function(){keepScroll(()=>{_r();drawHairs();if(!EDIT_MODE)renderStaff();else if(staffEd())renderStaff(true)});
  clearTimeout(STAFF_T);STAFF_T=0;if(EDIT_MODE)STAFF_T=setTimeout(flushStaff,300)}}
 syncViews(false);
 
