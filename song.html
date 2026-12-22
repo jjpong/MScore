@@ -372,7 +372,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <div class="np-row"><span class="np-lbl">移歌詞</span><button type="button" id="npLyL" title="從這個音開始的歌詞，全部往前移一個音">← 前移一格</button><button type="button" id="npLyR" title="從這個音開始的歌詞，全部往後移一個音（這個音變成沒有歌詞）">後移一格 →</button><select id="npLyScope" title="移動的範圍"><option value="line">到本行結尾</option><option value="all">到全曲結尾</option></select></div>
  <div class="np-nav">
   <span style="display:flex;gap:4px"><button type="button" id="npPrev">← 前一音</button><button type="button" id="npNext">下一音 →</button></span>
-  <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDel" class="danger">刪除</button></span>
+  <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDelBar" class="danger" title="刪除這個音所在的整個小節（含小節線）">刪小節</button><button type="button" id="npDel" class="danger">刪除</button></span>
  </div>
  <div id="npMsg" style="display:none;font-size:12.5px;color:#e65100;margin:2px 0 4px"></div>
  <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原　<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 前後音　<code>↑↓</code> 升降半音　<code>Shift＋↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
@@ -811,6 +811,24 @@ document.getElementById('npIns').onclick=()=>{
 /* 刪除音符（2026-12 修改）：和弦、歌詞若下一個音沒有，就移到下一個音；
    圓滑線／連結線的起點移到下一個音、終點移到前一個音，不會留下只有一邊的括號 */
 function allNoteRefs(){const r=[];model.forEach((l,li)=>l.forEach((w,wi)=>{if(w.notes)w.notes.forEach((n,ni)=>r.push({li,wi,ni,w,n}))}));return r}
+function cleanEmptyBars(){
+ let removed=0;
+ model=model.filter(line=>{
+  const hasNotes=line.some(w=>w.notes&&w.notes.length);
+  const hasMeta=line.some(w=>w.key||w.time);
+  if(!hasNotes&&!hasMeta){removed++;return false}
+  // 合併連續多餘的小節線（例如刪空後留下的 | | 或開頭孤立的 |）
+  for(let i=line.length-1;i>0;i--){
+   if(line[i].bar&&line[i-1].bar){
+    if(line[i].bar==='|'){line.splice(i,1);removed++}
+    else if(line[i-1].bar==='|'){line.splice(i-1,1);removed++}
+   }
+  }
+  while(line.length&&line[0].bar==='|'){line.shift();removed++}
+  return line.some(w=>w.notes&&w.notes.length)||line.some(w=>w.key||w.time);
+ });
+ return removed;
+}
 document.getElementById('npDel').onclick=()=>{
  const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
  const {li,wi,ni,w,n}=ref;
@@ -821,6 +839,7 @@ document.getElementById('npDel').onclick=()=>{
  if(n.open&&!n.close){if(next&&!next.close)next.open=true;else if(next)next.close=false}
  if(n.close&&!n.open){if(prev&&!prev.open)prev.close=true;else if(prev)prev.open=false}
  w.notes.splice(ni,1);if(!w.notes.length)model[li].splice(wi,1);
+ if(cleanEmptyBars())msg.push('已一併清除空小節線');
  const before=[...document.querySelectorAll('#score .n[data-loc]')];
  const keepIdx=before.findIndex(x=>x.dataset.loc===SEL_LOC);
  src=ser(model);store();render();
@@ -828,6 +847,36 @@ document.getElementById('npDel').onclick=()=>{
  if(!all.length){closePop();return}
  SEL_LOC=all[Math.min(all.length-1,Math.max(0,keepIdx))].dataset.loc;syncPop();
  if(msg.length)npMsg(msg.join('；'));
+};
+document.getElementById('npDelBar').onclick=()=>{
+ const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
+ const {li,wi}=ref,line=model[li];
+ if(!line)return;
+ let a=wi;while(a>0&&!line[a-1].bar)a--;
+ let b=wi;while(b<line.length&&!line[b].bar)b++;
+ // 若小節內包含 K:/T: 調號拍號記號則保留；圓滑線配對同步清除避免殘留半邊括號
+ const seg=line.slice(a,b),keepMeta=seg.filter(w=>w.key||w.time);
+ const barNotes=seg.flatMap(w=>w.notes||[]);
+ if(barNotes.length){
+  const flat=allNoteRefs(),inBar=new Set(barNotes);
+  for(const [x,y] of slurPairs(flat)){
+   const bx=inBar.has(flat[x].n),by=inBar.has(flat[y].n);
+   if(bx!==by){flat[x].n.open=false;flat[y].n.close=false}
+  }
+ }
+ const hasRightBar=b<line.length&&line[b].bar==='|';
+ const endIdx=hasRightBar?b+1:b;
+ const before=[...document.querySelectorAll('#score .n[data-loc]')];
+ const firstNote=seg.find(w=>w.notes&&w.notes.length);
+ const firstLoc=firstNote?li+':'+line.indexOf(firstNote)+':0':SEL_LOC;
+ const keepIdx=Math.max(0,before.findIndex(x=>x.dataset.loc===firstLoc));
+ line.splice(a,endIdx-a,...keepMeta);
+ cleanEmptyBars();
+ src=ser(model);store();render();
+ const all=[...document.querySelectorAll('#score .n[data-loc]')];
+ if(!all.length){closePop();return}
+ SEL_LOC=all[Math.min(all.length-1,keepIdx)].dataset.loc;syncPop();
+ npMsg('已刪除整個小節（可用 Ctrl／⌘＋Z 復原）');
 };
 addEventListener('keydown',e=>{
  if(!EDIT_MODE||!SEL_LOC)return;
