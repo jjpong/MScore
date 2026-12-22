@@ -16,7 +16,8 @@ h1{text-align:center;margin:0;font-size:30px}
 .ch{width:22px;height:22px;border:0;padding:0;background:transparent;font:bold 15px Arial,sans-serif;color:#c62828;overflow:visible;text-align:left;outline:0}
 .ch.has{width:60px;margin-right:-38px;position:relative;z-index:1}
 .ch:hover{background:#ffe0e0}.ch:focus{background:#fff3c4;width:64px;margin-right:-42px;position:relative;z-index:2}
-.slur{height:11px}
+.slur{height:11px;position:relative;width:100%}
+.ferm{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);pointer-events:none;line-height:0;z-index:2}
 .n .cd{display:block;align-self:flex-start;margin-left:2px;overflow:visible}
 .hi,.lo{height:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .hi i,.lo i{width:4px;height:4px;border-radius:50%;background:#111;display:block}
@@ -347,7 +348,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <div class="foot" contenteditable id="foot"></div>
 </div>
 <div id="edit">
- <p>強弱記號寫在音符前面、用空白隔開：<code>!pp</code> <code>!p</code> <code>!mp</code> <code>!mf</code> <code>!f</code> <code>!ff</code>；<code>!&lt;</code> 漸強開始、<code>!&gt;</code> 漸弱開始、<code>!/</code> 漸強／漸弱結束；<code>!cresc</code> <code>!dim</code> <code>!rit</code> 顯示文字。</p>
+ <p>強弱／速度記號寫在音符前面、用空白隔開：<code>!pp</code> <code>!p</code> <code>!mp</code> <code>!mf</code> <code>!f</code> <code>!ff</code>；<code>!&lt;</code> 漸強開始、<code>!&gt;</code> 漸弱開始、<code>!/</code> 漸強／漸弱結束；<code>!cresc</code> <code>!dim</code> 顯示文字；<code>!ferm</code> 延長記號 𝄐、<code>!rit</code>／<code>!rall</code> 漸慢、<code>!atempo</code> 回原速（皆會實際影響播放速度）。</p>
  <p>一行文字是一行譜。<code>'</code> 高音點、<code>,</code> 低音點、<code>_</code> 一條減時線、<code>=</code> 兩條、<code>.</code> 附點、<code>-</code> 延長、<code>( )</code> 圓滑線或連結線、<code>[C]</code> 和弦、<code>{字}</code> 歌詞、<code>^</code> 放在一組音符前表示三連音、<code>K:C</code> 轉調、<code>T:2/4</code> 換拍號、<code>|</code> <code>||</code> <code>|:</code> <code>:|</code> 小節線。連在一起寫的音符，減時線會相連。</p>
  <textarea id="ta" spellcheck="false"></textarea>
 </div>
@@ -364,6 +365,11 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  </div>
  <div class="np-row"><span class="np-lbl">連線</span><span id="npSlur" style="display:flex;gap:3px;flex-wrap:wrap;align-items:center"></span></div>
  <div id="npSlurInfo" style="display:none;font-size:12px;color:#5d4037;margin:-3px 0 6px 50px"></div>
+ <div class="np-row"><span class="np-lbl">速度</span>
+  <button type="button" data-dyn="ferm" title="在此音符上方加延長記號 𝄐（播放自動拉長約 1.85 倍）">𝄐 延長</button>
+  <button type="button" data-dyn="rit" title="從此音開始漸慢 rit.（播放平滑放慢至約 60% 速度）">rit. 漸慢</button>
+  <button type="button" data-dyn="atempo" title="從此音恢復原速 a tempo">a tempo 回速</button>
+ </div>
  <div class="np-row"><span class="np-lbl">倚音</span>
   <select id="npGrD"><option value="">無</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
   <select id="npGrO"><option value="">中音</option><option value="'">高音 '</option><option value=",">低音 ,</option></select>
@@ -409,6 +415,12 @@ function dynMark(c,L){
  for(const d of PDYN){
   if(d==='<'||d==='>'){HOPEN={t:d,a:c}}
   else if(d==='/'){if(HOPEN){HAIRS.push({...HOPEN,b:c});HOPEN=null}}
+  else if(d==='ferm'||d==='fermata'){
+   const sl=c.querySelector('.slur')||c;
+   const fm=document.createElement('span');fm.className='ferm';fm.title='延長記號';
+   fm.innerHTML='<svg width="16" height="9" viewBox="0 0 16 9" xmlns="http://www.w3.org/2000/svg"><path d="M1 8 A7 7 0 0 1 15 8" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="6.4" r="1.4" fill="#111"/></svg>';
+   sl.appendChild(fm);
+  }
   else{const s=document.createElement('span');s.className='dy';s.textContent=(typeof DYNTXT!=='undefined'&&DYNTXT[d])||d;c.appendChild(s);L.classList.add('hasdyn')}
  }
  if(PDYN.some(d=>d==='<'||d==='>'||d==='/'))L.classList.add('hasdyn');PDYN=[];
@@ -754,6 +766,7 @@ function syncPop(){
  document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
  if(document.activeElement!==document.getElementById('npLy'))document.getElementById('npLy').value=n.ly||'';
  if(document.activeElement!==document.getElementById('npCh'))document.getElementById('npCh').value=n.chord||'';
+ {const ds=noteDyns(ref.li,ref.wi);npPop.querySelectorAll('button[data-dyn]').forEach(b=>{const k=b.dataset.dyn;b.classList.toggle('on',ds.includes(k)||(k==='ferm'&&ds.includes('fermata'))||(k==='rit'&&ds.includes('rall'))||(k==='atempo'&&ds.includes('a tempo')))})}
  syncSlur();
  npPop.style.display='block';
  if(eln)posPop(eln);
@@ -789,6 +802,22 @@ document.getElementById('score').addEventListener('click',e=>{
  e.stopPropagation();SEL_LOC=eln.dataset.loc;syncPop();
 });
 npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>setAcc(b.dataset.acc));
+function noteDyns(li,wi){const L=model[li]||[],out=[];for(let i=wi-1;i>=0&&L[i].dyn;i--)out.push(L[i].dyn);return out}
+function toggleDyn(kind){
+ const ref=locNote(SEL_LOC);if(!ref)return;
+ let {li,wi,ni}=ref;const L=model[li];
+ const match=d=>d===kind||(kind==='ferm'&&d==='fermata')||(kind==='rit'&&d==='rall');
+ // 找到這個音所在 word 前面的 dyn 區塊起點
+ let s=wi;while(s>0&&L[s-1].dyn)s--;
+ const existing=[];for(let i=s;i<wi;i++)if(match(L[i].dyn))existing.push(i);
+ if(existing.length){
+  for(let i=existing.length-1;i>=0;i--){L.splice(existing[i],1);wi--}
+ }else{
+  L.splice(wi,0,{dyn:kind});wi++;
+ }
+ SEL_LOC=li+':'+wi+':'+ni;src=ser(model);store();render();syncPop();
+}
+npPop.querySelectorAll('button[data-dyn]').forEach(b=>b.onclick=()=>toggleDyn(b.dataset.dyn));
 npPop.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>editCur(n=>{n.u=b.dataset.u}));
 document.getElementById('npDot').onclick=()=>editCur(n=>{n.dot=n.dot?'':'.'});
 document.getElementById('npOctUp').onclick=()=>{editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)+1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});previewCur()};
@@ -1148,6 +1177,58 @@ function accTracks(seq){
  if(bout.length)tr.push([{cmd:'program',channel:4,instrument:bprog},...bout]);
  return tr;
 }
+function buildTimeWarp(off){
+ const {ev}=buildEvents();
+ let t=0;const evTimes=[];
+ for(const e of ev){
+  if(e.t!=='n'&&e.t!=='r')continue;
+  const dt=(e.tri?e.dur*2/3:e.dur)/16;
+  evTimes.push({s:t,e:t+dt,dyn:e.dyn||[]});
+  t+=dt;
+ }
+ const total=t;if(!total)return null;
+ const ferms=[],rits=[];let ritStart=null,hasAny=false;
+ for(const x of evTimes){
+  for(const d of x.dyn){
+   if(d==='ferm'||d==='fermata'){ferms.push([x.s,x.e]);hasAny=true}
+   else if(d==='rit'||d==='rall'){if(ritStart===null)ritStart=x.s;hasAny=true}
+   else if(d==='atempo'||d==='a tempo'){if(ritStart!==null){rits.push([ritStart,x.s]);ritStart=null}}
+  }
+ }
+ if(ritStart!==null)rits.push([ritStart,total]);
+ if(!hasAny)return null;
+ const o=off||0;
+ // 收集分段邊界，建立單調遞增的連續時間映射函式 warp(u)
+ const ptsSet=new Set([0,total]);
+ ferms.forEach(([a,b])=>{ptsSet.add(a);ptsSet.add(b)});
+ rits.forEach(([a,b])=>{ptsSet.add(a);ptsSet.add(b)});
+ const pts=[...ptsSet].sort((x,y)=>x-y);
+ const segs=[];let w=0;
+ for(let i=0;i<pts.length-1;i++){
+  const a=pts[i],b=pts[i+1],len=b-a;if(len<=0)continue;
+  const mid=(a+b)/2;
+  const isFerm=ferms.some(([fa,fb])=>mid>=fa&&mid<=fb);
+  const rit=rits.find(([ra,rb])=>mid>=ra&&mid<=rb&&rb>ra);
+  const fA=rit?1+0.65*((a-rit[0])/(rit[1]-rit[0])):1;
+  const fB=rit?1+0.65*((b-rit[0])/(rit[1]-rit[0])):1;
+  const mul=(fA+fB)/2*(isFerm?1.85:1);
+  segs.push({a,b,wa:w,wb:w+len*mul,isFerm,fA,fB});
+  w+=len*mul;
+ }
+ return function warp(u){
+  const x=u-o;
+  if(x<=0)return u;
+  for(const s of segs){
+   if(x<=s.b+1e-9){
+    const r=Math.max(0,Math.min(1,(x-s.a)/(s.b-s.a||1)));
+    const fM=s.fA+(s.fB-s.fA)*r;
+    return o+s.wa+(x-s.a)*((s.fA+fM)/2)*(s.isFerm?1.85:1);
+   }
+  }
+  return o+w+(x-total);
+ };
+}
+let LAST_WARP=null;
 function patchAudio(){
  if(!visualObj||visualObj._accPatched)return;
  const orig=visualObj.setUpAudio.bind(visualObj);
@@ -1164,7 +1245,21 @@ function patchAudio(){
    }
    sc(t0,(AO.mv??100)/100);
   }
-  if(AO.acc){try{const a=accTracks(s);a.forEach(t=>sc(t,(AO.av??100)/100));s.tracks.push(...a)}catch(err){console.log(err)}}return s};
+  if(AO.acc){try{const a=accTracks(s);a.forEach(t=>sc(t,(AO.av??100)/100));s.tracks.push(...a)}catch(err){console.log(err)}}
+  // 套用漸慢（!rit／!rall）與延長記號（!ferm）的同步時間伸縮至旋律與所有伴奏軌
+  try{
+   const {ev}=buildEvents();let t=0,firstNote=null;
+   for(const e of ev){if(e.t!=='n'&&e.t!=='r')continue;if(e.t==='n'&&firstNote===null)firstNote=t;t+=e.tri?e.dur*2/3:e.dur}
+   const mel=s.tracks[0]&&s.tracks[0].find(x=>x.cmd==='note');
+   const off=mel&&firstNote!==null?mel.start-firstNote/16:0;
+   const warp=buildTimeWarp(off);LAST_WARP=warp;
+   if(warp){
+    for(const tr of s.tracks)for(const x of tr){
+     if(x.cmd==='note'){const ns=warp(x.start),ne=warp(x.start+x.duration);x.start=ns;x.duration=Math.max(0.015,ne-ns)}
+    }
+   }
+  }catch(err){console.log(err)}
+  return s};
  visualObj._accPatched=true;
 }
 function fillStyles(){
@@ -1307,6 +1402,7 @@ function toABC(){
   if(e.tri&&e.ws)s+='(3';
   if(e.dyn)for(const d of e.dyn){
    if(/^(ppp|pp|p|mp|mf|f|ff|fff|sfz)$/.test(d))s+='!'+d+'!';
+   else if(d==='ferm'||d==='fermata')s+='!fermata!';
    else if(d==='<'){s+='!crescendo(!';hairOpen='crescendo'}
    else if(d==='>'){s+='!diminuendo(!';hairOpen='diminuendo'}
    else if(d==='/'){if(hairOpen)s+='!'+hairOpen+')!';hairOpen=null}
@@ -1336,15 +1432,29 @@ function audioOpts(){const o={chordsOff:true,voicesOff:!AO.mel};if(AO.met){o.dru
 document.querySelectorAll('#audioopts input[type=checkbox]').forEach(i=>{i.checked=AO[i.dataset.k];i.onchange=()=>{AO[i.dataset.k]=i.checked;try{localStorage.setItem(SONG.aokey,JSON.stringify(AO))}catch(e){}resetSynth()}});
 let RSQ=Promise.resolve();
 function resetSynth(){RSQ=RSQ.then(doReset,doReset);return RSQ}
+function warpTimer(){
+ if(!synthCtl||!synthCtl.timer||!LAST_WARP)return;
+ const tm=synthCtl.timer;if(tm._warpedRef===LAST_WARP)return;
+ const msPerWhole=4*60000/(TEMPO||76);
+ const wm=ms=>LAST_WARP(ms/msPerWhole)*msPerWhole;
+ if(tm.noteTimings)tm.noteTimings.forEach(ev=>{
+  const s=ev.milliseconds,d=ev.duration||0;
+  ev.milliseconds=wm(s);
+  if(d)ev.duration=Math.max(10,wm(s+d)-ev.milliseconds);
+ });
+ if(tm.lastMoment)tm.lastMoment=wm(tm.lastMoment);
+ tm._warpedRef=LAST_WARP;
+}
 function doReset(){
  if(!synthCtl||!visualObj)return;
  const was=!!synthCtl.isStarted,loaded=!!synthCtl.isLoaded,pct=synthCtl.percent||0;
- if(!loaded){try{if(synthCtl.midiBuffer)synthCtl.destroy()}catch(e){}synthCtl.isLoaded=false;return synthCtl.setTune(visualObj,false,audioOpts()).catch(()=>{})}
+ if(!loaded){try{if(synthCtl.midiBuffer)synthCtl.destroy()}catch(e){}synthCtl.isLoaded=false;return synthCtl.setTune(visualObj,false,audioOpts()).then(()=>{warpTimer()}).catch(()=>{})}
  try{synthCtl.pause()}catch(e){}
  synthCtl.visualObj=visualObj;synthCtl.options=audioOpts();
  try{synthCtl.destroy()}catch(e){}
  synthCtl.isStarted=false;synthCtl.isLoaded=false;synthCtl.disable(false);
  return synthCtl.go().then(()=>{
+  warpTimer();
   synthCtl.setProgress(pct,synthCtl.midiBuffer.duration*1000);
   if(was)return synthCtl.play().then(()=>{synthCtl.seek(pct)});
   synthCtl.seek(pct);
@@ -1362,7 +1472,7 @@ document.querySelectorAll('#audioopts select[data-k]').forEach(sel=>{sel.value=S
 let ABCMAP=[];
 /* abcjs 回報的 startChar 對小節線後的音會落在小節線後的空白，比 ABCMAP 的起點早幾格；
    所以取「第一個結尾在 sc 之後」的項目（2026-12 修正：原本小節第一個音播放時不會亮）。 */
-function abcEntryAt(sc){for(const m of ABCMAP)if(m.b>sc)return m;return null}var DYNTXT={cresc:'cresc.',dim:'dim.',rit:'rit.',rall:'rall.','a tempo':'a tempo'};
+function abcEntryAt(sc){for(const m of ABCMAP)if(m.b>sc)return m;return null}var DYNTXT={cresc:'cresc.',dim:'dim.',rit:'rit.',rall:'rall.',atempo:'a tempo','a tempo':'a tempo'};
 const cursor={onStart(){},onFinished(){document.querySelectorAll('#staff .hl,.n.playing').forEach(x=>x.classList.remove('hl','playing'))},
  onEvent(ev){document.querySelectorAll('#staff .hl,.n.playing').forEach(x=>x.classList.remove('hl','playing'));(ev.elements||[]).forEach(s=>s.forEach(x=>x.classList.add('hl')));
   let tgt=null;for(const sc of ev.startCharArray||[ev.startChar]){const r=abcEntryAt(sc);if(r&&r.el){r.el.classList.add('playing');tgt=tgt||r.el}}
@@ -1395,6 +1505,7 @@ function renderStaff(){
 function seekWhere(match){
  if(!synthCtl||!visualObj||!window.ABCJS||!ABCJS.synth.supportsAudio())return;
  const doSeek=()=>{
+  warpTimer();
   const tm=synthCtl.timer;if(!tm||!tm.noteTimings||!tm.lastMoment)return;
   const t=tm.noteTimings.find(x=>x.type==='event'&&(x.startCharArray||[x.startChar]).some(match));if(!t)return;
   const pct=Math.min(1,Math.max(0,t.milliseconds/tm.lastMoment));
@@ -1496,6 +1607,7 @@ function toMusicXML(){
   m.len+=dur;
   let s='';
   if(e.chord)s+=harmonyXML(e.chord);
+  if(e.dyn)for(const d of e.dyn){if(d==='rit'||d==='rall'||d==='atempo'||d==='a tempo')s+=`<direction placement="below"><direction-type><words font-style="italic">${esc(DYNTXT[d]||d)}</words></direction-type></direction>`}
   if(e.grace)s+=`<note><grace slash="yes"/><pitch><step>${e.grace.step}</step>${e.grace.alter?`<alter>${e.grace.alter}</alter>`:''}<octave>${e.grace.oct}</octave></pitch><type>32nd</type></note>`;
   s+='<note>'+(e.t==='r'?'<rest/>':`<pitch><step>${e.step}</step>${e.alter?`<alter>${e.alter}</alter>`:''}<octave>${e.oct}</octave></pitch>`)+`<duration>${dur}</duration>`;
   if(e.tieStop)s+='<tie type="stop"/>';if(e.tieStart)s+='<tie type="start"/>';
@@ -1504,6 +1616,7 @@ function toMusicXML(){
   let no='';
   if(e.tieStop)no+='<tied type="stop"/>';if(e.tieStart)no+='<tied type="start"/>';
   if(e.slurStart)no+='<slur type="start" number="1"/>';if(e.slurStop)no+='<slur type="stop" number="1"/>';
+  if(e.dyn&&e.dyn.some(d=>d==='ferm'||d==='fermata'))no+='<fermata type="upright"/>';
   if(e.tri){if(triN===0)no+='<tuplet type="start" bracket="no"/>';triN++;if(triN===3){no+='<tuplet type="stop"/>';triN=0}}
   if(no)s+='<notations>'+no+'</notations>';
   if(e.ly&&e.t==='n')s+=`<lyric number="1"><syllabic>single</syllabic><text>${esc(e.ly)}</text></lyric>`;
