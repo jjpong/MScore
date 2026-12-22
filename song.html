@@ -74,26 +74,49 @@ body:not(.show-jp) .rep{opacity:0}
 #edit{width:1000px;margin:0 auto 30px;display:none;max-width:96vw}
 #edit textarea{width:100%;height:300px;font:14px/1.7 monospace;box-sizing:border-box}
 @media print{#bar,#edit,#notePop{display:none!important}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper{box-shadow:none;margin:0;box-sizing:border-box;width:var(--pw,1000px)!important;zoom:var(--pz,.7)!important;padding:0 16px 24px!important}.ch:hover,.ch:focus,.n.selected{background:transparent!important;outline:none!important}@page{size:A4;margin:12mm}.line{break-inside:avoid}body:not(.show-staff) #staffwrap{display:none!important}body:not(.show-score) #score{display:none!important}#paper{height:auto!important;overflow:visible!important;column-count:auto!important;padding-top:0!important}body.show-staff #staff,body.show-staff #staff>div{display:block!important;overflow:visible!important;height:auto!important}#staff svg{display:block;break-inside:avoid}#tip{display:none!important}}
-body.editmode .n{cursor:pointer;border-radius:4px;transition:background .1s}
-body.editmode .n:hover{background:#e3f2fd;outline:1.5px dashed #64b5f6}
+/* ===== 編輯模式工具列（2026-12-22 改版：原本的浮動面板改成固定在上方的工具列） ===== */
+body.editmode .n{cursor:pointer;border-radius:4px}
+body.editmode .n .ch{pointer-events:none}
+@media(hover:hover){body.editmode .n:hover{background:#e3f2fd}}
+body.editmode .n.insel{background:#dcedc8}
 body.editmode .n.selected{background:#bbdefb!important;outline:2px solid #1565c0!important;z-index:3}
-#editbtn.on{background:#1976d2;color:#fff;border:1px solid #90caf9;border-radius:4px}
-#notePop{position:fixed;z-index:50;display:none;background:#fff;border:1.5px solid #1565c0;border-radius:10px;padding:12px 14px;box-shadow:0 8px 28px #0004;width:330px;max-width:94vw;font-size:13.5px;color:#222}
-#notePop .np-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:bold;color:#1565c0;font-size:14px}
-#notePop .np-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:7px}
-#notePop .np-lbl{width:46px;font-size:12.5px;color:#546e7a;font-weight:bold;flex:none}
-#notePop button{font:inherit;padding:4px 8px;border:1px solid #b0bec5;border-radius:5px;background:#f5f7f8;color:#222;cursor:pointer;min-width:28px}
-#notePop button:hover{background:#e3f2fd;border-color:#64b5f6}
-#notePop button.on{background:#1565c0;color:#fff;border-color:#1565c0;font-weight:bold}
-#notePop #npLyL,#notePop #npLyR,#notePop #npLyScope{padding:3px 6px;font-size:12.5px}
-#notePop #npSlur button{padding:3px 6px;font-size:12.5px;min-width:0}
+body.editmode.inputmode .n.selected{background:#ffe0b2!important;outline-color:#ef6c00!important}
+body.editmode .m{padding-top:14px}
+.edno{position:absolute;left:4px;top:0;font:11px Arial,sans-serif;color:#90a4ae;white-space:nowrap;pointer-events:none}
+.edno b{color:#c62828;margin-left:4px}
 #score .n.slurstart{outline:2px dashed #ef6c00;outline-offset:1px;border-radius:4px}
-#notePop button.danger{color:#c62828;border-color:#ef9a9a;background:#fff5f5}
-#notePop button.danger:hover{background:#ffebee}
-#notePop input[type=text],#notePop select{font:inherit;font-size:13.5px;padding:4px 7px;border:1px solid #b0bec5;border-radius:5px}
-#notePop input[type=text]{width:92px}
-#notePop .np-nav{display:flex;justify-content:space-between;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid #eceff1}
-#notePop .np-tip{font-size:11.5px;color:#78909c;margin-top:6px}
+#staff .edsel,#staff .edsel path{fill:#1565c0!important}
+#notePop{display:none;flex-basis:100%;color:#eceff1;font-size:14px}
+body.editmode #notePop{display:block}
+body.editmode #bar>*:not(#notePop){display:none!important}
+body.editmode #bar{gap:6px;padding:6px 10px}
+body.editmode #notePop{order:-1}
+#notePop .np-row{display:flex;align-items:center;gap:5px 7px;flex-wrap:wrap;margin-bottom:5px}
+#notePop .np-stat{justify-content:space-between;margin:0}#notePop .np-stat button{min-height:26px}
+#notePop .np-grp{display:inline-flex;gap:2px;align-items:center}
+#notePop label{display:inline-flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+#notePop button{font:inherit;font-size:14px;min-width:33px;min-height:33px;padding:2px 7px;border:1px solid #78909c;border-radius:5px;background:#37474f;color:#fff;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#notePop #npPitch button{font-weight:bold;font-size:17px;min-width:36px}
+#notePop button:disabled{opacity:.4;cursor:default}
+@media(hover:hover){#notePop button:hover:not(:disabled){background:#546e7a}}
+#notePop button.on{background:#64b5f6;color:#0d1b24;border-color:#bbdefb;font-weight:bold}
+body.inputmode #notePop #edInp.on{background:#ffb74d}
+#notePop button.go{background:#2e7d32;border-color:#81c784;font-weight:bold}
+#notePop button.danger{color:#ffab91;border-color:#ff8a65}
+#notePop select,#notePop input[type=text]{font:inherit;font-size:16px;padding:3px 5px;border:1px solid #90a4ae;border-radius:5px;color:#111;background:#fff}
+#notePop input[type=text]{width:84px}
+#notePop .np-tab{display:none;align-items:center;gap:6px 8px;flex-wrap:wrap}
+#notePop .np-tab.show{display:inline-flex}
+#notePop #edTabs{min-height:36px}
+#notePop .np-tabs button.on{background:#eceff1;color:#263238}
+#npTitle{font-size:13px;color:#b0bec5;min-height:18px}#npTitle b{color:#ff8a80}
+#npMsg{display:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;background:#263238;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;max-width:88vw;box-shadow:0 4px 16px #0006}
+#edText{display:none;position:absolute;z-index:4;box-sizing:border-box;border:2px solid #ef6c00;border-radius:4px;background:#fff8e1;color:#111;padding:1px 4px;font-family:inherit}
+#edHelpBox{display:none;position:fixed;inset:0;z-index:70;background:#0007;overflow:auto;padding:16px}
+#edHelpBox>div{background:#fff;max-width:720px;margin:0 auto;border-radius:10px;padding:16px 22px;font-size:15px;line-height:1.7}
+#edHelpBox h3{margin:0 0 6px}#edHelpX{float:right}#edHelpBox td{padding:3px 12px 3px 0}#edHelpBox td:nth-child(odd){font-weight:bold;white-space:nowrap}
+@media(max-width:700px){#notePop .np-row{flex-wrap:nowrap;overflow-x:auto}#notePop .np-tab{flex-wrap:nowrap}#notePop .np-row>*{flex:none}#notePop .np-stat{flex-wrap:wrap}}
+@media print{#npMsg,#edText,#edHelpBox,.edno{display:none!important}body.editmode .m{padding-top:0}.n.insel{background:transparent!important}}
 /* Some basic CSS to make the Audio controls in abcjs presentable. */
 
 .abcjs-inline-audio {
@@ -325,7 +348,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <label id="goctw" style="display:none">吉他八度 <select id="goct"><option value="auto">自動</option><option value="-12">低八度</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <label id="uoctw" style="display:none">烏克八度 <select id="uoct"><option value="auto">自動</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
- <button id="editbtn" type="button">✎ 點音編輯</button>
+ <button id="editbtn" type="button">✎ 編輯樂譜</button>
  <button id="undo" type="button" title="復原上一步譜的修改（Ctrl／⌘＋Z）" disabled>↶ 復原</button><button id="redo" type="button" title="重做（Ctrl／⌘＋Shift＋Z）" disabled>↷ 重做</button>
  <button id="reset" type="button" title="捨棄這台裝置上對這首歌的所有修改，回到網站上的原譜">回到原譜</button>
  <button id="tog">文字原始碼</button>
@@ -352,37 +375,66 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <p>一行文字是一行譜。<code>'</code> 高音點、<code>,</code> 低音點、<code>_</code> 一條減時線、<code>=</code> 兩條、<code>.</code> 附點、<code>-</code> 延長、<code>( )</code> 圓滑線或連結線、<code>[C]</code> 和弦、<code>{字}</code> 歌詞、<code>^</code> 放在一組音符前表示三連音、<code>K:C</code> 轉調、<code>T:2/4</code> 換拍號、<code>|</code> <code>||</code> <code>|:</code> <code>:|</code> 小節線。連在一起寫的音符，減時線會相連。</p>
  <textarea id="ta" spellcheck="false"></textarea>
 </div>
-<div id="notePop" role="dialog" aria-label="編輯音符">
- <div class="np-hdr"><span id="npTitle">編輯音符</span><span style="display:flex;gap:4px"><button type="button" id="npSound"></button><button type="button" id="npClose" title="關閉 (Esc)">✕</button></span></div>
- <div class="np-row"><span class="np-lbl">音高</span><span id="npPitch" style="display:flex;gap:3px;flex-wrap:wrap"></span></div>
- <div class="np-row"><span class="np-lbl">記號</span>
-  <button type="button" data-acc="">還原</button><button type="button" data-acc="#">♯</button><button type="button" data-acc="b">♭</button>
-  <span style="margin-left:6px;display:inline-flex;gap:3px"><button type="button" id="npOctDn">低八度 −</button><button type="button" id="npOctUp">高八度 ＋</button></span>
+<div id="notePop" role="toolbar" aria-label="編輯工具列">
+ <div class="np-row">
+  <button type="button" id="npClose" class="go" title="結束編輯，回到一般檢視">✓ 完成</button>
+  <span class="np-grp"><button type="button" id="edSel" title="點音符後修改它">選取修改</button><button type="button" id="edInp" title="像 MuseScore 一樣連續輸入：按一個音就寫入並往下一格（快捷鍵 N）">連續輸入</button></span>
+  <span class="np-grp"><button type="button" id="edUndo" title="復原（Ctrl／⌘＋Z）">↶</button><button type="button" id="edRedo" title="重做（Ctrl／⌘＋Shift＋Z）">↷</button></span>
+  <span class="np-grp"><button type="button" id="edPlay" title="從選取的音開始播放／停止（空白鍵）">▶ 播放</button><button type="button" id="npSound"></button></span>
+  <span class="np-grp"><button type="button" id="edRange" title="按下後再點另一個音，選取整段（鍵盤：Shift＋←→，滑鼠：Shift＋點）">選範圍</button><button type="button" id="edCopy" title="Ctrl／⌘＋C">複製</button><button type="button" id="edCut" title="Ctrl／⌘＋X">剪下</button><button type="button" id="edPaste" title="從選取的音開始貼上（Ctrl／⌘＋V）">貼上</button></span>
  </div>
- <div class="np-row"><span class="np-lbl">時值</span>
-  <button type="button" data-u="">四分</button><button type="button" data-u="_">八分 _</button><button type="button" data-u="=">十六分 =</button>
-  <button type="button" id="npDot" style="margin-left:4px">附點 ·</button>
+ <div class="np-row">
+  <span class="np-grp" id="edDur"><button type="button" data-t="16">全</button><button type="button" data-t="8">二分</button><button type="button" data-t="4">四分</button><button type="button" data-t="2">八分</button><button type="button" data-t="1">十六分</button><button type="button" id="npDot" title="附點（.）">附點</button><button type="button" id="edTri" title="選三個一樣長的音，變成三連音；再按一次取消（T）">三連音</button></span>
+  <span class="np-grp" id="npPitch"></span>
+  <span class="np-grp"><button type="button" data-acc="" title="還原">♮</button><button type="button" data-acc="#" title="升">♯</button><button type="button" data-acc="b" title="降">♭</button><button type="button" id="npOctDn" title="低八度（Shift＋↓）">低8度</button><button type="button" id="npOctUp" title="高八度（Shift＋↑）">高8度</button></span>
+  <span class="np-grp"><button type="button" id="npIns" title="在這個音後面插入一個音">＋插音</button><button type="button" id="npDel" class="danger" title="Delete">刪除</button></span>
+  <span class="np-grp np-tabs"><button type="button" data-tab="ly">歌詞和弦</button><button type="button" data-tab="sl">連線</button><button type="button" data-tab="mk">記號</button><button type="button" data-tab="ms">小節</button><button type="button" data-tab="vw">檢視</button></span>
  </div>
- <div class="np-row"><span class="np-lbl">連線</span><span id="npSlur" style="display:flex;gap:3px;flex-wrap:wrap;align-items:center"></span></div>
- <div id="npSlurInfo" style="display:none;font-size:12px;color:#5d4037;margin:-3px 0 6px 50px"></div>
- <div class="np-row"><span class="np-lbl">速度</span>
-  <button type="button" data-dyn="ferm" title="在此音符上方加延長記號 𝄐（播放自動拉長約 1.85 倍）">𝄐 延長</button>
-  <button type="button" data-dyn="rit" title="從此音開始漸慢 rit.（播放平滑放慢至約 60% 速度）">rit. 漸慢</button>
-  <button type="button" data-dyn="atempo" title="從此音恢復原速 a tempo">a tempo 回速</button>
+ <div class="np-row" id="edTabs">
+  <span class="np-tab" data-tab="ly">
+   <button type="button" id="edLy" title="直接在譜上打歌詞，空白鍵跳下一個音（L）">✎ 連續打歌詞</button><button type="button" id="edCh" title="直接在譜上打和弦，空白鍵跳下一個音（K）">✎ 連續打和弦</button>
+   <label>歌詞 <input type="text" id="npLy" placeholder="這個音的字"></label><label>和弦 <input type="text" id="npCh" placeholder="如 Dm7"></label>
+   <span class="np-grp"><button type="button" id="npLyL" title="從這個音開始的歌詞，全部往前移一個音">← 歌詞前移</button><button type="button" id="npLyR" title="從這個音開始的歌詞，全部往後移一個音">歌詞後移 →</button><select id="npLyScope" title="移動的範圍"><option value="line">到本行結尾</option><option value="all">到全曲結尾</option></select></span>
+  </span>
+  <span class="np-tab" data-tab="sl"><span id="npSlur" class="np-grp"></span><span id="npSlurInfo"></span></span>
+  <span class="np-tab" data-tab="mk">
+   <span class="np-grp"><button type="button" data-dyn="ferm" title="延長記號">𝄐 延長</button><button type="button" data-dyn="rit" title="從此音開始漸慢">rit.</button><button type="button" data-dyn="atempo" title="從此音恢復原速">a tempo</button></span>
+   <span class="np-grp"><button type="button" data-dyn="pp"><i>pp</i></button><button type="button" data-dyn="p"><i>p</i></button><button type="button" data-dyn="mp"><i>mp</i></button><button type="button" data-dyn="mf"><i>mf</i></button><button type="button" data-dyn="f"><i>f</i></button><button type="button" data-dyn="ff"><i>ff</i></button></span>
+   <span class="np-grp"><button type="button" id="edCresc" title="先選一段音">漸強 ＜</button><button type="button" id="edDim" title="先選一段音">漸弱 ＞</button></span>
+   <label>倚音 <select id="npGrD"><option value="">無</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select><select id="npGrO"><option value="">中音</option><option value="'">高音</option><option value=",">低音</option></select></label>
+  </span>
+  <span class="np-tab" data-tab="vw" id="edView"></span>
+  <span class="np-tab" data-tab="ms">
+   <span class="np-grp"><button type="button" id="edAddBar" title="在這個小節後面加一個空白小節">＋小節</button><button type="button" id="npDelBar" class="danger" title="刪除這個音所在的整個小節">刪小節</button></span>
+   <label>右邊的小節線 <select id="edBar"><option value="|">單線</option><option value="||">雙線</option><option value=":|">反覆結束</option></select></label>
+   <button type="button" id="edRepS" title="這個小節開頭加／去掉反覆記號">反覆開始</button>
+   <button type="button" id="edBreak" title="讓這個小節從新的一行開始；已經在行首時則併回上一行">換行</button>
+   <label>拍號 <select id="edTime"><option value="">不變</option><option>2/4</option><option>3/4</option><option>4/4</option><option>6/8</option></select></label>
+   <label>轉調 <select id="edKey"><option value="">不變</option></select></label>
+  </span>
  </div>
- <div class="np-row"><span class="np-lbl">倚音</span>
-  <select id="npGrD"><option value="">無</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
-  <select id="npGrO"><option value="">中音</option><option value="'">高音 '</option><option value=",">低音 ,</option></select>
+ <div class="np-row np-stat"><span id="npTitle"></span>
+  <label class="np-chk" title="開：改長度或刪除時，小節總拍數不變（變短補休止符、變長蓋掉後面的音、刪除變休止符）。關：音符直接增減，拍數不對的小節會標示。"><input type="checkbox" id="edFixed">固定小節拍數</label>
+  <button type="button" id="edHelp" title="操作說明與快捷鍵">？說明</button>
  </div>
- <div class="np-row"><span class="np-lbl">歌詞</span><input type="text" id="npLy" placeholder="輸入單字"><span class="np-lbl" style="width:34px;margin-left:6px">和弦</span><input type="text" id="npCh" placeholder="如 Dm7" style="width:74px"></div>
- <div class="np-row"><span class="np-lbl">移歌詞</span><button type="button" id="npLyL" title="從這個音開始的歌詞，全部往前移一個音">← 前移一格</button><button type="button" id="npLyR" title="從這個音開始的歌詞，全部往後移一個音（這個音變成沒有歌詞）">後移一格 →</button><select id="npLyScope" title="移動的範圍"><option value="line">到本行結尾</option><option value="all">到全曲結尾</option></select></div>
- <div class="np-nav">
-  <span style="display:flex;gap:4px"><button type="button" id="npPrev">← 前一音</button><button type="button" id="npNext">下一音 →</button></span>
-  <span style="display:flex;gap:4px"><button type="button" id="npIns">＋ 插音</button><button type="button" id="npDelBar" class="danger" title="刪除這個音所在的整個小節（含小節線）">刪小節</button><button type="button" id="npDel" class="danger">刪除</button></span>
- </div>
- <div id="npMsg" style="display:none;font-size:12.5px;color:#e65100;margin:2px 0 4px"></div>
- <div class="np-tip">快捷鍵：<code>Ctrl／⌘＋Z</code> 復原　<code>0–7</code>/<code>-</code> 換音　<code>←→</code> 前後音　<code>↑↓</code> 升降半音　<code>Shift＋↑↓</code> 八度　<code>Esc</code> 關閉｜修改自動存於本機，點「另存檔案」或「文字原始碼」可同步備份</div>
 </div>
+<div id="npMsg" role="status"></div>
+<input type="text" id="edText" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<div id="edHelpBox"><div>
+ <button type="button" id="edHelpX" class="danger">關閉</button><h3>怎麼編輯</h3>
+ <p><b>選取修改</b>：點譜上的音，再按上面的按鈕改音高、長度。改完不會跳走，可以接著點下一個音。</p>
+ <p><b>連續輸入</b>：先選長度，再按 1–7（0 是休止符，– 是延長）。每按一次就寫進橘色格子，然後自動往下一格；寫到曲尾會自動加新小節。高低音會自動選離前一個音最近的八度，不對再按 ↑↓ 或高、低 8 度。</p>
+ <p><b>打歌詞</b>：按「連續打歌詞」，可以一次打一整句，按 Enter 就會一個音放一個字。</p>
+ <p><b>小節拍數</b>：拍數不對的小節會標紅字「多 1 拍」「少 ½ 拍」。</p>
+ <table>
+ <tr><td>1–7　0　-</td><td>音高、休止符、延長</td><td>N</td><td>切換連續輸入</td></tr>
+ <tr><td>← →</td><td>前後音</td><td>Shift＋← →</td><td>選一段</td></tr>
+ <tr><td>↑ ↓</td><td>升降半音</td><td>Shift＋↑ ↓</td><td>升降八度</td></tr>
+ <tr><td>[　]</td><td>變短、變長</td><td>.　T</td><td>附點、三連音</td></tr>
+ <tr><td>L　K</td><td>打歌詞、打和弦</td><td>S</td><td>連線</td></tr>
+ <tr><td>Delete</td><td>刪除</td><td>空白鍵</td><td>從這裡播放／停止</td></tr>
+ <tr><td>Ctrl／⌘＋C X V</td><td>複製、剪下、貼上</td><td>Ctrl／⌘＋Z</td><td>復原</td></tr>
+ </table></div></div>
 <script src="lib/abcjs.js"></script>
 <script type="text/plain" id="src"></script>
 <script type="text/plain" id="app">
@@ -584,7 +636,7 @@ function store(kind){
  }
  saveLocal();
 }
-function afterJump(){SLUR_START=null;PREV=src;LASTKIND='';ta.value=src;saveLocal();render();updUR();if(locNote(SEL_LOC))syncPop();else closePop()}
+function afterJump(){SLUR_START=null;PREV=src;LASTKIND='';ta.value=src;saveLocal();ANCHOR=null;LAST_IN=null;updUR();render();if(EDIT_MODE&&!locNote(SEL_LOC)){const f=allNoteRefs(),a=(SEL_LOC||'0:0:0').split(':').map(Number),r=f.filter(r=>r.li<a[0]||(r.li===a[0]&&r.wi<=a[1])).pop()||f[0];SEL_LOC=r?locOf(r):null}syncPop();if(EDIT_MODE)ensureVisible()}
 function undo(){if(!HIST.length)return;FUT.push(src);src=HIST.pop();afterJump()}
 function redo(){if(!FUT.length)return;HIST.push(src);src=FUT.pop();afterJump()}
 function commit(){const f=[...document.querySelectorAll('.ch')],k=f.indexOf(document.activeElement);src=ser(model);store();render();if(k>=0)document.querySelectorAll('.ch')[k].focus()}
@@ -634,7 +686,7 @@ function fixedToMovable(L,acc,oct,key){
  return{d:String(deg+1),acc:off>0?'#':off<0?'b':'',o:octStr((diff-off)/12)};
 }
 function fixedView(n,key){const v=fixd(+n.d,n.o||'',key,n.acc);return{L:+v.d-1,acc:accOf(v.a),oct:octOf(v.o),d:v.d,a:v.a==='♯'?'#':v.a==='♭'?'b':''}}
-function npMsg(t){const m=document.getElementById('npMsg');m.textContent=t||'';m.style.display=t?'block':'none';clearTimeout(npMsg.t);if(t)npMsg.t=setTimeout(()=>npMsg(''),4000)}
+function npMsg(t){const m=document.getElementById('npMsg');m.textContent=t||'';m.style.display=t?'block':'none';clearTimeout(npMsg.t);if(t)npMsg.t=setTimeout(()=>npMsg(''),4500)}
 /* ===== 點音編輯試聽（2026-12 新增）：改音高、升降、八度時發出該音 =====
    用 Web Audio 直接合成短音（不必載入音色檔，反應即時）；音高算法與播放相同（melTonic＋pitchOf）。
    面板右上「🔊」可開關，設定存在 localStorage['notePreview']。 */
@@ -648,32 +700,337 @@ function pvTone(midi){
   [[1,'triangle',1],[2,'sine',0.25],[3,'sine',0.08]].forEach(([m,type,v])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=type;o.frequency.value=f*m;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+1.15)});
  }catch(e){}
 }
-function previewCur(){
- if(!PV_ON)return;const ref=locNote(SEL_LOC);if(!ref||!/[1-7]/.test(ref.n.d))return;
+function previewCur(){previewRef(locNote(SEL_LOC))}
+function previewRef(ref){
+ if(!PV_ON||!ref||!/[1-7]/.test(ref.n.d))return;
  const key=keyAt(ref.li,ref.wi),n=ref.n;pvTone(pitchOf(+n.d,n.o||'',key,melTonic(key),n.acc).midi);
 }
 function syncPvBtn(){const b=document.getElementById('npSound');b.textContent=PV_ON?'🔊':'🔇';b.title=PV_ON?'試聽：開（點一下關閉）':'試聽：關（點一下開啟）'}
 document.getElementById('npSound').onclick=()=>{PV_ON=!PV_ON;try{localStorage.setItem('notePreview',PV_ON?'1':'0')}catch(e){}syncPvBtn();if(PV_ON)previewCur()};
 syncPvBtn();
-function setDigit(d){editCur((n,ref)=>{
- if(d==='0'||d==='-'||!FIX){n.d=d;if(d==='0'||d==='-'){n.o='';n.acc=''}return}
- const key=keyAt(ref.li,ref.wi),f=/[1-7]/.test(n.d)?fixedView(n,key):{acc:0,oct:0},m=fixedToMovable(+d-1,f.acc,f.oct,key)||fixedToMovable(+d-1,0,f.oct,key);
- Object.assign(n,m);
-});previewCur()}
-function setAcc(a){editCur((n,ref)=>{
- if(!FIX||!/[1-7]/.test(n.d)){n.acc=a;return}
+/* ===== 編輯核心（2026-12-22 改版） =====
+   以「小節」為單位改譜：measureList() 把 model 攤平成一個個小節的音符清單，
+   修改清單後用 rebuild() 寫回，並依拍子自動重排減時線（一拍一組）。
+   時間單位 t：十六分音符＝1、四分＝4、全音符＝16。
+   commitModel(目標音符) 統一負責：清理 → 寫回原始碼 → 復原紀錄 → 重畫 → 選取目標音。 */
+let ANCHOR=null,INPUT=false,CUR_T=4,LAST_IN=null,FIXED=true,CLIP=null,RANGE_ARM=false,AUTO_BAR=false;
+try{FIXED=localStorage.getItem('edFixed')!=='0'}catch(e){}
+const isP=n=>/[1-7]/.test(n.d);
+const nLen=n=>(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1);
+const itLen=x=>x.w?0:nLen(x.n)*(x.tri?2/3:1);
+const mk=(d,o,acc,p)=>({acc:acc||'',d,o:o||'',u:p[0]||'',dot:p[1]||''});
+const isComp=ts=>ts[1]===8&&ts[0]%3===0;
+function measureList(){
+ const out=[];let ts=[4,4],cur;
+ const fresh=()=>{cur={parts:[],items:[],bar:null,rep:null,ts}};fresh();
+ const push=()=>{if(cur.items.some(x=>x.n))out.push(cur);fresh()};
+ model.forEach((L,li)=>{
+  let part=null,pd=[];
+  const P=wi=>{if(!part){part={li,a:wi,b:wi};cur.parts.push(part)}part.b=wi+1};
+  const end=()=>{pd.forEach(d=>cur.items.push({w:{dyn:d},li}));pd=[];part=null};
+  L.forEach((w,wi)=>{
+   if(w.bar==='|:'){if(cur.items.some(x=>x.n)){end();push()}else end();cur.rep={li,wi};part=null;return}
+   if(w.bar){end();cur.bar={li,wi,v:w.bar};push();return}
+   if(w.dyn){P(wi);pd.push(w.dyn);return}
+   if(w.time||w.key){P(wi);if(w.time){const a=w.time.split('/').map(Number);if(a[0]>0&&a[1]>0){ts=a;cur.ts=ts}}cur.items.push({w,li});return}
+   P(wi);const tri=w.tri?{}:null;
+   w.notes.forEach((n,i)=>{cur.items.push({n,tri,li,dyn:i?[]:pd});if(!i)pd=[]});
+  });
+  end();
+ });
+ push();
+ out.forEach((m,i)=>{m.i=i;m.cap=m.ts[0]*16/m.ts[1];m.dur=m.items.reduce((s,x)=>s+itLen(x),0);
+  /* 弱起小節：第一小節拍數不足時，從小節尾端對齊 */
+  m.off=i===0&&m.dur<m.cap?m.cap-m.dur:0});
+ return out;
+}
+function rebuild(m){
+ const beat=isComp(m.ts)||(m.ts[0]===3&&m.ts[1]===8)?6:4;let pos=m.off||0;const words=new Map();m.parts.forEach(p=>words.set(p.li,[]));
+ let g=null,gb=-1,gt=null,gl=-1;
+ for(const x of m.items){
+  const W=words.get(x.li);
+  if(x.w){W.push(x.w);g=null;continue}
+  const dyn=x.dyn||[],b=Math.floor(pos/beat+1e-6);
+  const join=g&&gl===x.li&&!dyn.length&&(x.tri?gt===x.tri:!gt&&x.n.u&&gb===b);
+  if(join)g.notes.push(x.n);
+  else{dyn.forEach(d=>W.push({dyn:d}));g={notes:[x.n],tri:!!x.tri};gt=x.tri;gb=b;gl=x.li;W.push(g);if(!x.tri&&!x.n.u)g=null}
+  pos+=itLen(x);
+ }
+ words.forEach(W=>W.forEach(w=>{if(w.tri&&w.notes.length!==3)w.tri=false}));
+ for(const p of m.parts)model[p.li].splice(p.a,p.b-p.a,...words.get(p.li));
+}
+/* 一個音長 t 拆成「頭＋延長線」；休止符則依拍子拆開 */
+function pieces(t,comp){
+ const T={1:['='],1.5:['=.'],2:['_'],3:['_.'],4:[''],6:['.']};if(T[t])return T[t].map(s=>[s.replace('.',''),s.includes('.')?'.':'']);
+ if(comp&&t%6===0)return Array(t/6).fill(0).map(()=>['','.']);
+ const r=[];while(t>=4){r.push(['','']);t-=4}if(t===3)r.push(['_','.']);else{if(t>=2){r.push(['_','']);t-=2}if(t>=1)r.push(['=',''])}return r;
+}
+const pitched=(s,t,comp)=>pieces(t,comp).map((p,i)=>i?mk('-','','',p):mk(s.d,s.o,s.acc,p));
+function rests(t,pos,comp){
+ const r=[];t=Math.floor(t+1e-6);pos=Math.round(pos||0);
+ while(t>0){const q=pos%4;let l=comp&&pos%6===0&&t>=6?6:q?Math.min(t,4-q):Math.min(t,4);if(l===3)l=q?1:2;r.push(mk('0','','',l===6?['','.']:l===4?['','']:l===2?['_','']:['=','']));t-=l;pos+=l}
+ return r;
+}
+const findIt=(ms,n)=>{for(const m of ms){const i=m.items.findIndex(x=>x.n===n);if(i>=0)return{m,i}}return null};
+const flatNotes=()=>allNoteRefs().map(r=>r.n);
+/* 某個音符的「頭」：延長線往前找它所屬的音 */
+function headOf(n){const f=flatNotes();let i=f.indexOf(n);while(i>0&&f[i].d==='-')i--;return f[i]}
+/* 頭＋同小節內的延長線 */
+function groupOf(m,i){const g=[i];for(let j=i+1;j<m.items.length;j++){const x=m.items[j];if(x.w||x.n.d!=='-'||x.tri)break;g.push(j)}return g}
+/* 清掉不成對、或頭尾同一個音的連線括號 */
+function fixSlurs(){
+ let o=null;for(const n of flatNotes()){
+  if(n.open&&n.close){if(o&&o!==n){n.open=false}else n.open=n.close=false}
+  if(n.open){if(o)o.open=false;o=n}
+  if(n.close){if(o){o=null}else n.close=false}
+ }
+ if(o)o.open=false;
+}
+/* 音變成休止符或被拿掉前，把連線端點往內縮 */
+function shrinkSlur(gone){
+ const flat=allNoteRefs(),G=new Set(gone);
+ for(const [a,b] of slurPairs(flat)){
+  let x=a,y=b;while(x<y&&(G.has(flat[x].n)||!isP(flat[x].n)))x++;while(y>x&&G.has(flat[y].n))y--;
+  if(x===a&&y===b)continue;flat[a].n.open=false;flat[b].n.close=false;if(y>x){flat[x].n.open=true;flat[y].n.close=true}
+ }
+}
+function commitModel(target,o){
+ o=o||{};fixSlurs();
+ model=model.map(l=>l.filter(w=>!w.notes||w.notes.length)).filter(l=>l.length);
+ const refs=allNoteRefs(),loc=n=>{const r=n&&refs.find(r=>r.n===n);return r?locOf(r):null};
+ SEL_LOC=loc(target);ANCHOR=loc(o.anchor);LAST_IN=loc(o.last);SLUR_START=null;
+ src=ser(model);store(o.kind);render();syncPop();ensureVisible();
+}
+/* 在 m 的第 i 項寫入 notes（共 t 長），蓋掉原本的內容；多蓋掉的補休止符。回傳寫入後的下一個音 */
+function overwrite(m,i,notes,t,tri){
+ const it=m.items;let j=i,got=0,pos=m.off;for(let k=0;k<i;k++)pos+=itLen(it[k]);
+ while(j<it.length&&(got<t-1e-6||(it[j].tri&&j>i&&it[j].tri===it[j-1].tri)))got+=itLen(it[j++]);
+ const old=it.slice(i,j).filter(x=>x.n),keep=it.slice(i,j).filter(x=>x.w),li=it[i].li;
+ const fill=rests(got-t,pos+t,isComp(m.ts)),add=[...notes,...fill].map(n=>({n,tri:null,li,dyn:[]}));
+ if(tri)add.slice(0,3).forEach(x=>x.tri=tri);
+ add[0].dyn=old.flatMap(x=>x.dyn);
+ /* 和弦照原本的拍點放回；第一個音的歌詞留給新音 */
+ let p=0;const at=add.map(x=>{const q=p;p+=itLen(x);return q});p=0;
+ for(const x of old){if(x.n.chord){let k=at.length-1;while(k>0&&at[k]>p+1e-6)k--;if(!add[k].n.chord)add[k].n.chord=x.n.chord}p+=itLen(x)}
+ if(old[0].n.ly&&!notes[0].ly&&isP(notes[0]))notes[0].ly=old[0].n.ly;
+ let o=0,c=false;for(const x of old){if(x.n.open)o++;if(x.n.close){if(o)o--;else c=true}}
+ if(c)notes[0].close=true;if(o)notes[notes.length-1].open=true;
+ /* 後面的延長線如果原本屬於被蓋掉的音，改成休止符 */
+ for(let k=j;k<it.length&&it[k].n&&it[k].n.d==='-';k++)it[k].n.d='0';
+ it.splice(i,j-i,...add,...keep);
+ const nx=it.slice(i+notes.length).find(x=>x.n);rebuild(m);return nx?nx.n:null;
+}
+function newBar(ts,v){return[...rests(ts[0]*16/ts[1],0,isComp(ts)).map(n=>({notes:[n],tri:false})),{bar:v}]}
+function appendBar(){AUTO_BAR=true;
+ const ms=measureList(),m=ms[ms.length-1],li=model.length-1,L=model[li];let v='|';
+ if(!m.bar)L.push({bar:'|'});else if(m.bar.v==='||'){model[m.bar.li][m.bar.wi].bar='|';v='||'}
+ const cnt=L.filter(w=>w.bar&&w.bar!=='|:').length,W=newBar(m.ts,v);if(cnt>=4)model.push(W);else L.push(...W);
+ return W[0].notes[0];
+}
+function nextMeasureNote(m){const ms=measureList(),x=ms[m.i+1];return x?x.items.find(y=>y.n).n:appendBar()}
+/* 從音符 at 的位置開始寫入一個長度 t 的音（或休止符、三連音），需要時跨小節並自動加連結線 */
+function writeAt(at,s,t){
+ let ms=measureList(),f=findIt(ms,at),first=null,prev=null,nx=null;
+ while(t>1e-6){
+  const m=f.m,comp=isComp(m.ts);let avail=0,pos=m.off;m.items.forEach((x,k)=>{if(k<f.i)pos+=itLen(x);else avail+=itLen(x)});
+  avail=Math.floor(avail+1e-6);
+  if(s.tri&&avail<t)return{err:'這個小節剩下的長度放不下三連音。'};
+  const use=Math.min(t,Math.max(avail,1));
+  const N=s.tri?s.tri:s.d==='0'?rests(use,pos,comp):s.d==='-'?pieces(use,comp).map(p=>mk('-','','',p)):pitched(s,use,comp);
+  if(!first){first=N[0];if(s.ly)first.ly=s.ly;if(s.chord)first.chord=s.chord;if(s.grace&&isP(first))first.grace=s.grace}
+  nx=overwrite(m,f.i,N,use,s.tri?{}:null);
+  if(prev&&isP(N[0])&&!prev.open&&!prev.close){prev.open=true;N[0].close=true}
+  prev=N[0];t-=use;
+  if(!nx)nx=nextMeasureNote(m);
+  if(t>1e-6){ms=measureList();f=findIt(ms,nx)}
+ }
+ return{first,next:nx,last:prev};
+}
+/* ---- 選取 ---- */
+function selRefs(){
+ const f=allNoteRefs(),b=f.findIndex(r=>locOf(r)===SEL_LOC);if(b<0)return[];
+ const a=ANCHOR?f.findIndex(r=>locOf(r)===ANCHOR):b;return f.slice(Math.min(a<0?b:a,b),Math.max(a,b)+1);
+}
+function select(loc,ext){
+ if(ext){if(!ANCHOR)ANCHOR=SEL_LOC}else ANCHOR=null;
+ SEL_LOC=loc;LAST_IN=null;if(ANCHOR===SEL_LOC)ANCHOR=null;syncPop();
+}
+function curNote(){const r=locNote(SEL_LOC);if(!r)npMsg('請先點一個音符。');return r}
+/* 連續輸入時，升降與八度調整的是「剛輸入的音」 */
+function pitchTargets(){
+ if(INPUT&&LAST_IN){const r=locNote(LAST_IN);if(r)return[r]}
+ return selRefs();
+}
+function editPitch(fn){
+ const T=pitchTargets().map(r=>({...r,n:r.n})).filter(r=>isP(r.n));if(!T.length){curNote();return}
+ T.forEach(r=>fn(r.n,r));const a=ANCHOR,l=LAST_IN;src=ser(model);store();render();ANCHOR=a;LAST_IN=l;syncPop();
+ previewRef(locNote(locOf(T.length>1?T[T.length-1]:T[0])));
+}
+/* 離前一個音最近的八度 */
+function nearest(d,li,wi,before){
+ const key=keyAt(li,wi),st=n=>MAJ[+n.d-1]+accOf(n.acc)+12*octOf(n.o),ref=before?st(before):5.5;let best=null,bd=99;
+ for(const o of[0,-1,1,-2,2,-3,3]){const c=FIX?fixedToMovable(+d-1,0,o,key):{d,acc:'',o:octStr(o)};if(!c)continue;const x=Math.abs(st(c)-ref);if(x<bd-1e-6){bd=x;best=c}}
+ return best||{d,acc:'',o:''};
+}
+function prevPitched(n){const f=flatNotes();for(let i=f.indexOf(n)-1;i>=0;i--)if(isP(f[i]))return f[i];return null}
+function setDigit(d){
+ const r=curNote();if(!r)return;
+ if(INPUT){enter(d,r);return}
+ const {n}=r;
+ if(d==='0'||d==='-'){
+  if(d==='0'){const f=findIt(measureList(),n);shrinkSlur([n]);groupOf(f.m,f.i).forEach(k=>{f.m.items[k].n.d='0'});n.ly='';n.grace=''}
+  n.d=d;n.o='';n.acc='';commitModel(n);return;
+ }
+ if(isP(n)&&!FIX)n.d=d;
+ else if(isP(n)){const key=keyAt(r.li,r.wi),f=fixedView(n,key);Object.assign(n,fixedToMovable(+d-1,f.acc,f.oct,key)||fixedToMovable(+d-1,0,f.oct,key))}
+ else Object.assign(n,nearest(d,r.li,r.wi,prevPitched(n)));
+ commitModel(n);previewCur();
+}
+function enter(d,r){
+ const f=findIt(measureList(),r.n),x=f.m.items[f.i];
+ if(x.tri){
+  if(CUR_T!==nLen(r.n)){npMsg('三連音裡只能輸入一樣長的音；要改長度請先取消三連音。');return}
+  if(d==='0'||d==='-')Object.assign(r.n,{d:'0',o:'',acc:''});else Object.assign(r.n,nearest(d,r.li,r.wi,prevPitched(r.n)));
+  const fl=flatNotes(),nx=fl[fl.indexOf(r.n)+1]||appendBar();commitModel(nx,{last:r.n});if(LAST_IN)previewRef(locNote(LAST_IN));return;
+ }
+ if(d==='-'&&!prevPitched(r.n)){npMsg('前面沒有音可以延長。');return}
+ const s=d==='0'||d==='-'?{d}:nearest(d,r.li,r.wi,prevPitched(r.n));
+ const w=writeAt(r.n,s,CUR_T);if(w.err){npMsg(w.err);return}
+ commitModel(w.next,{last:w.first});if(isP(w.first))previewRef(locNote(LAST_IN));
+}
+function setAcc(a){editPitch((n,ref)=>{
+ if(!FIX){n.acc=a;return}
  const key=keyAt(ref.li,ref.wi),f=fixedView(n,key),m=fixedToMovable(f.L,accOf(a),f.oct,key);
  if(m)Object.assign(n,m);else npMsg('這個調裡無法這樣標記，請切回首調再改。');
-});previewCur()}
-function closePop(){SEL_LOC=null;npPop.style.display='none';document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'))}
-function setEditMode(v){EDIT_MODE=v;if(!v){SLUR_START=null;document.querySelectorAll('#score .n.slurstart').forEach(x=>x.classList.remove('slurstart'))}document.body.classList.toggle('editmode',v);npBtn.classList.toggle('on',v);npBtn.textContent=v?'✓ 編輯中（點音符）':'✎ 點音編輯';if(!v)closePop()}
-npBtn.onclick=()=>setEditMode(!EDIT_MODE);
-document.getElementById('npClose').onclick=closePop;
-function posPop(el){
- const r=el.getBoundingClientRect(),pw=npPop.offsetWidth||330,ph=npPop.offsetHeight||280;
- let left=Math.max(8,Math.min(innerWidth-pw-8,r.left+r.width/2-pw/2));
- let top=r.bottom+10;if(top+ph>innerHeight-8&&r.top-ph-10>8)top=r.top-ph-10;else top=Math.max(8,Math.min(innerHeight-ph-8,top));
- npPop.style.left=left+'px';npPop.style.top=top+'px';
+})}
+const stepOct=v=>editPitch(n=>{const c=octOf(n.o)+v;if(Math.abs(c)<=3)n.o=octStr(c)});
+/* ---- 音長 ---- */
+function durOf(r){
+ const f=findIt(measureList(),headOf(r.n));const g=f&&groupOf(f.m,f.i);
+ return f?{f,g,t:g.reduce((s,k)=>s+nLen(f.m.items[k].n),0),tri:!!f.m.items[f.i].tri}:null;
+}
+function setDur(t){
+ if(t>24||t<1){npMsg('這個長度沒有辦法再'+(t<1?'縮短':'加長')+'了。');return}
+ if(INPUT){CUR_T=t;syncPop();return}
+ const r=curNote();if(!r)return;if(selRefs().length>1){npMsg('改長度請一次選一個音。');return}
+ const D=durOf(r);if(D.tri){npMsg('三連音不能單獨改長度，請先取消三連音。');return}
+ if(D.t===t)return;
+ const {m}=D.f,h=m.items[D.f.i].n,s={...h};
+ if(FIXED){
+  const before=flatNotes().filter(isP).length,w=writeAt(h,s,t);if(w.err){npMsg(w.err);return}
+  const lost=before-flatNotes().filter(isP).length;commitModel(w.first);if(lost>0)npMsg('這個音變長，蓋掉了後面 '+lost+' 個音（可復原）。要保留後面的音，請關掉「固定小節拍數」。');
+ }else{
+  const P=h.d==='0'?rests(t,0,isComp(m.ts)):pitched(h,t,isComp(m.ts)),old=D.g.map(k=>m.items[k]);
+  Object.assign(P[0],{ly:h.ly,chord:h.chord,grace:h.grace,open:h.open});old.slice(1).forEach((x,k)=>{if(x.n.chord&&P[k+1])P[k+1].chord=x.n.chord});
+  if(old.some(x=>x.n.close))P[P.length-1].close=true;
+  m.items.splice(D.f.i,old.length,...P.map((n,k)=>({n,tri:null,li:old[0].li,dyn:k?[]:old[0].dyn})));rebuild(m);commitModel(P[0]);
+ }
+}
+const BASE_T=[1,2,4,8,16],splitT=t=>BASE_T.includes(t)?[t,false]:BASE_T.includes(t/1.5)?[t/1.5,true]:[null,false];
+function curT(){if(INPUT)return CUR_T;const r=locNote(SEL_LOC),D=r&&durOf(r);return D?D.t:null}
+function toggleDot(){const t=curT();if(t==null){curNote();return}const [b,d]=splitT(t);if(!b){npMsg('這個長度不能加附點。');return}if(b===1&&!d){npMsg('十六分音符不能再加附點。');return}setDur(d?b:b*1.5)}
+function stepDur(v){const t=curT();if(t==null)return;const b=splitT(t)[0]||4,k=BASE_T.indexOf(b)+v;if(BASE_T[k])setDur(BASE_T[k])}
+function toggleTri(){
+ const R=selRefs();if(!R.length){curNote();return}
+ const ms=measureList(),f=findIt(ms,R[0].n),x=f.m.items[f.i];
+ if(x.tri){f.m.items.forEach(y=>{if(y.tri===x.tri&&y!==x)y.tri=null});x.tri=null;rebuild(f.m);commitModel(R[0].n);npMsg('已取消三連音，請檢查小節拍數。');return}
+ const I=R.map(r=>f.m.items.findIndex(y=>y.n===r.n));
+ if(R.length!==3||I.some((k,j)=>k<0||f.m.items[k].tri||(j&&k!==I[j-1]+1))||R.some(r=>r.n.dot||r.n.u!==R[0].n.u||r.n.d==='-')){npMsg('請先選同一小節裡連續三個一樣長的音，再按三連音。');return}
+ const T={};I.forEach(k=>f.m.items[k].tri=T);rebuild(f.m);commitModel(R[2].n,{anchor:R[0].n});
+}
+/* ---- 插入、刪除、複製貼上 ---- */
+function insertNote(){
+ const r=curNote();if(!r)return;const f=findIt(measureList(),headOf(r.n)),m=f.m;let k=groupOf(m,f.i).pop();const x=m.items[f.i];
+ if(x.tri)while(m.items[k+1]&&m.items[k+1].tri===x.tri)k++;
+ const src0=isP(x.n)?x.n:prevPitched(x.n)||{d:'1',o:'',acc:''},t=Math.min(4,x.tri?4:nLen(x.n)),n=pitched(src0,t===3||t===6?4:t,false)[0];
+ m.items.splice(k+1,0,{n,tri:null,li:m.items[k].li,dyn:[]});rebuild(m);commitModel(n);previewCur();
+}
+function deleteSel(){
+ const R=selRefs();if(!R.length){curNote();return}
+ const flat=flatNotes(),S=new Set();R.forEach(r=>{S.add(r.n);if(r.n.d!=='-'){for(let i=flat.indexOf(r.n)+1;i<flat.length&&flat[i].d==='-';i++)S.add(flat[i])}});
+ const gone=flat.filter(n=>S.has(n)),i0=flat.indexOf(gone[0]);
+ if(FIXED){
+  if(gone.every(n=>n.d==='0')){npMsg('這裡已經是休止符。要整個拿掉，請關掉「固定小節拍數」再刪除。');return}
+  shrinkSlur(gone);gone.forEach(n=>{n.d='0';n.o='';n.acc='';n.grace='';n.ly=''});
+  commitModel(R[R.length-1].n,{anchor:R.length>1?R[0].n:null});return;
+ }
+ shrinkSlur(gone);const nx=flat.slice(i0).find(n=>!S.has(n)),pv=flat[i0-1],msg=[];
+ if(!nx&&!pv){npMsg('整首只剩這些音，不能全部刪除。');return}
+ if(gone.length&&nx){const c=gone.find(n=>n.chord);if(c&&!nx.chord){nx.chord=c.chord;msg.push('和弦 '+c.chord+' 已移到下一個音')}}
+ let empty=false;const n0=measureList().length;
+ for(let i=0;i<n0;i++){const m=measureList()[i];if(!m||!m.items.some(x=>S.has(x.n)))continue;
+  let carry=[];m.items=m.items.filter(x=>{if(x.w)return true;if(S.has(x.n)){carry.push(...x.dyn);return false}if(carry.length){x.dyn=[...carry,...x.dyn];carry=[]}return true});
+  if(!m.items.some(x=>x.n)){empty=true;m.parts.forEach(p=>model[p.li].splice(p.a,p.b-p.a,...m.items.filter(x=>x.w&&!x.w.dyn&&x.li===p.li).map(x=>x.w)));if(m.bar&&m.bar.v==='|'){const L=model[m.bar.li],k=L.findIndex((w,q)=>w.bar==='|'&&(q===0||q>=(m.parts.find(p=>p.li===m.bar.li)||{a:0}).a));if(k>=0)L.splice(k,1)}i--;continue}
+  rebuild(m)}
+ if(empty)cleanEmptyBars();
+ commitModel(nx||pv);if(msg.length)npMsg(msg.join('；'));
+}
+function copySel(){
+ const R=selRefs();if(!R.length){curNote();return false}
+ const ms=measureList(),B=[],flat=allNoteRefs(),pr=slurPairs(flat),S=new Set(R.map(r=>r.n));
+ const o=new Set(),c=new Set();pr.forEach(([a,b])=>{if(S.has(flat[a].n)&&S.has(flat[b].n)){o.add(flat[a].n);c.add(flat[b].n)}});
+ let tri=null;
+ for(const r of R){const f=findIt(ms,r.n),x=f.m.items[f.i],n=r.n;
+  if(x.tri){if(x.tri!==tri){tri=x.tri;const N=f.m.items.filter(y=>y.tri===tri).map(y=>({...y.n,open:o.has(y.n),close:c.has(y.n)}));B.push({tri:N,t:N.reduce((s,y)=>s+nLen(y)*2/3,0)})}continue}
+  tri=null;const l=B[B.length-1];
+  if(n.d==='-'&&l&&!l.tri){l.t+=nLen(n);if(c.has(n))l.c=true;continue}
+  B.push({d:n.d==='-'?'0':n.d,o:n.o,acc:n.acc,ly:n.ly,chord:n.chord,grace:n.grace,t:nLen(n),op:o.has(n),c:c.has(n)});
+ }
+ CLIP=B;npMsg('已複製 '+R.length+' 個音。點要貼上的位置，再按「貼上」。');return true;
+}
+function pasteClip(){
+ if(!CLIP){npMsg('還沒有複製任何音。');return}const r=curNote();if(!r)return;
+ {const f=findIt(measureList(),r.n),x=f.m.items[f.i];if(x.tri&&f.m.items[f.i-1]&&f.m.items[f.i-1].tri===x.tri){npMsg('不能從三連音的中間貼上，請點三連音的第一個音。');return}}
+ let at=r.n,first=null,last=null;
+ for(const b of CLIP){
+  const s=b.tri?{tri:b.tri.map(n=>({...n}))}:{...b},w=writeAt(at,s,Math.round(b.t*2)/2);
+  if(w.err){npMsg(w.err);break}
+  if(b.op)w.first.open=true;if(b.c)w.last.close=true;
+  first=first||w.first;last=s.tri?s.tri[2]:w.last;at=w.next;
+ }
+ if(first)commitModel(INPUT?at:last,{anchor:INPUT||first===last?null:first});else{src=ser(model);render()}
+}
+/* ---- 記號（強弱、速度、延長） ---- */
+const DGRP=[['pp','p','mp','mf','f','ff','ppp','fff','sfz'],['rit','rall','atempo','a tempo']],DSAME={fermata:'ferm',rall:'rit','a tempo':'atempo'};
+const dn=d=>DSAME[d]||d;
+function noteDyns(n){const f=findIt(measureList(),n);return f?f.m.items[f.i].dyn.map(dn):[]}
+function toggleDyn(kind){
+ const r=curNote();if(!r)return;const f=findIt(measureList(),r.n),x=f.m.items[f.i];
+ if(x.tri&&f.m.items[f.i-1]&&f.m.items[f.i-1].tri===x.tri){npMsg('三連音的記號請加在第一個音。');return}
+ const on=x.dyn.map(dn).includes(kind),g=DGRP.find(g=>g.includes(kind))||[kind];
+ x.dyn=x.dyn.filter(d=>!g.includes(d)&&dn(d)!==kind);if(!on)x.dyn.push(kind);rebuild(f.m);commitModel(r.n);
+}
+function toggleHair(k){
+ const R=selRefs();if(R.length<2){npMsg('請先選一段音（Shift＋→，或按「選範圍」再點最後一個音）。');return}
+ const a=R[0].n,b=R[R.length-1].n;let ms=measureList(),fa=findIt(ms,a),xa=fa.m.items[fa.i],had=xa.dyn.includes(k),fb=findIt(ms,b),xb=fb.m.items[fb.i];
+ const inT=f=>f.m.items[f.i].tri&&f.m.items[f.i-1]&&f.m.items[f.i-1].tri===f.m.items[f.i].tri;if(inT(fa)||inT(fb)){npMsg('漸強漸弱的頭尾不能放在三連音中間。');return}
+ /* 範圍內原有的漸強漸弱先拿掉 */
+ const S=new Set(R.map(r=>r.n)),touch=new Set([fa.m.i,fb.m.i]);ms.forEach(m=>m.items.forEach(x=>{if(x.n&&S.has(x.n)&&x.dyn.some(d=>'<>/'.includes(d))){x.dyn=x.dyn.filter(d=>!'<>/'.includes(d));touch.add(m.i)}}));
+ if(!had){xa.dyn.push(k);xb.dyn.push('/')}
+ [...touch].sort((p,q)=>q-p).forEach(i=>rebuild(ms[i]));commitModel(b,{anchor:a});
+}
+/* ---- 小節 ---- */
+function curMeasure(){const r=curNote();return r?findIt(measureList(),r.n):null}
+function addBar(){
+ const f=curMeasure();if(!f)return;const {m}=f;let v='|';
+ if(!m.bar){const p=m.parts[m.parts.length-1];model[p.li].splice(p.b,0,{bar:'|'});m.bar={li:p.li,wi:p.b,v:'|'}}
+ else if(m.bar.v==='||'){model[m.bar.li][m.bar.wi].bar='|';v='||'}
+ const W=newBar(m.ts,v);model[m.bar.li].splice(m.bar.wi+1,0,...W);commitModel(W[0].notes[0]);
+}
+function setBar(v){const f=curMeasure();if(!f)return;const {m}=f,n=locNote(SEL_LOC).n;if(m.bar)model[m.bar.li][m.bar.wi].bar=v;else{const p=m.parts[m.parts.length-1];model[p.li].splice(p.b,0,{bar:v})}commitModel(n)}
+function toggleRep(){const f=curMeasure();if(!f)return;const {m}=f,n=locNote(SEL_LOC).n;if(m.rep)model[m.rep.li].splice(m.rep.wi,1);else model[m.parts[0].li].splice(m.parts[0].a,0,{bar:'|:'});commitModel(n)}
+function toggleBreak(){
+ const f=curMeasure();if(!f)return;const {m}=f,n=locNote(SEL_LOC).n,li=m.parts[0].li,a=m.rep&&m.rep.li===li?m.rep.wi:m.parts[0].a,L=model[li];
+ if(L.slice(0,a).some(w=>w.notes))model.splice(li,1,L.slice(0,a),L.slice(a));
+ else if(li>0)model.splice(li-1,2,[...model[li-1],...L]);else{npMsg('第一行不能再往上併。');return}
+ commitModel(n);
+}
+function setBarMeta(k,v){
+ const f=curMeasure();if(!f)return;const {m}=f,n=locNote(SEL_LOC).n,i0=m.items.findIndex(x=>x.n),lead=m.items.slice(0,i0).find(x=>x.w&&x.w[k]);
+ if(lead){if(v)lead.w[k]=v;else if(m.i===0){npMsg('全曲開頭的設定不能拿掉。');syncPop();return}else m.items.splice(m.items.indexOf(lead),1);rebuild(m)}
+ else if(m.i===0&&v){const all=model.flat().find(w=>w[k]);const first=model.flat().findIndex(w=>w.notes);if(all&&model.flat().indexOf(all)<first)all[k]=v;else model[0].unshift({[k]:v})}
+ else if(v){m.items.unshift({w:{[k]:v},li:m.items[0].li});rebuild(m)}else return;
+ commitModel(n);
 }
 /* ===== 面板加減圓滑線／連結線（2026-12 新增） =====
    譜裡以音符上的 open／close 旗標表示（文字原始碼的 ( )）。配對方式與 render() 相同：依序遇到 ( 記起點、遇到 ) 收尾，不支援巢狀。
@@ -733,114 +1090,199 @@ function shiftLyrics(dir){
 document.getElementById('npLyL').onclick=()=>shiftLyrics(-1);
 document.getElementById('npLyR').onclick=()=>shiftLyrics(1);
 {const sc=document.getElementById('npLyScope');sc.value=LY_SCOPE;sc.onchange=()=>{LY_SCOPE=sc.value;try{localStorage.setItem('lyShiftScope',LY_SCOPE)}catch(e){}}}
+/* ===== 編輯介面（2026-12-22 改版）：工具列、選取、鍵盤、直接在譜上打字 ===== */
+let TEXT=null,ED_TWO=false,ED_JP=true,TAB='ly';try{TAB=localStorage.getItem('edTab')||'ly'}catch(e){}
+const elAt=loc=>loc&&document.querySelector(`#score .n[data-loc="${loc}"]`);
+function closePop(){SEL_LOC=null;ANCHOR=null;LAST_IN=null;document.querySelectorAll('.n.selected,.n.insel').forEach(x=>x.classList.remove('selected','insel'));if(EDIT_MODE)syncPop()}
+/* 連續輸入時自動加在曲尾、但沒用到的空白小節，離開時收掉 */
+function dropAutoBar(){
+ if(!AUTO_BAR)return;AUTO_BAR=false;const ms=measureList(),m=ms[ms.length-1];if(ms.length<2||m.items.some(x=>x.w||x.n.d!=='0'||x.n.chord||x.dyn.length))return;
+ const v=m.bar&&m.bar.v,pb=ms[ms.length-2].bar,L=model[m.parts[0].li];L.splice(m.parts[0].a);if(v&&v!=='|'&&pb)model[pb.li][pb.wi].bar=v;
+ const f=flatNotes();commitModel(f[f.length-1]);
+}
+function setInput(v){if(!v&&INPUT)dropAutoBar();INPUT=v;LAST_IN=null;ANCHOR=null;document.body.classList.toggle('inputmode',v);if(v&&!SEL_LOC){const e=document.querySelector('#score .n[data-loc]');if(e)SEL_LOC=e.dataset.loc}syncPop()}
+function setEditMode(v){
+ if(v===EDIT_MODE)return;closeText();if(!v)setInput(false);
+ const b=document.getElementById('bar'),h0=b.offsetHeight,y=scrollY;
+ if(v){ED_TWO=TWO;ED_JP=VIEWS.jp;if(TWO)setTwo(false);if(!VIEWS.jp){VIEWS.jp=true;syncViews(false)}}
+ EDIT_MODE=v;document.body.classList.toggle('editmode',v);moveView(v);SLUR_START=null;RANGE_ARM=false;
+ if(!v){INPUT=false;document.body.classList.remove('inputmode');closePop();document.getElementById('npMsg').style.display='none';if(!ED_JP&&(VIEWS.staff||VIEWS.gtab||VIEWS.utab)){VIEWS.jp=false;syncViews(false)}}
+ render();
+ if(!v){if(ED_TWO)setTwo(true);else window.scrollTo(0,Math.max(0,y+b.offsetHeight-h0));return}
+ window.scrollTo(0,y>0?Math.max(0,y+b.offsetHeight-h0):0);
+ /* 一進來就選好畫面上第一個音，馬上可以用鍵盤 */
+ const top=b.getBoundingClientRect().bottom,e=[...document.querySelectorAll('#score .n[data-loc]')].find(x=>x.getBoundingClientRect().top>=top);
+ if(e)SEL_LOC=e.dataset.loc;syncPop();
+}
+npBtn.onclick=()=>setEditMode(true);
+/* 編輯時把「顯示、字級、首調／固定調、文字原始碼、另存檔案」搬進「檢視」分頁，離開時搬回原位 */
+const VW=['views','fix','fs-','fsv','fs+','tog','save'].map(id=>{const e=document.getElementById(id),m=document.createComment(id);e.before(m);return[e,m]});
+const moveView=v=>VW.forEach(([e,m])=>v?document.getElementById('edView').appendChild(e):m.after(e));
+document.getElementById('npClose').onclick=()=>setEditMode(false);
+document.getElementById('bar').appendChild(npPop);
+/* 按工具列時不要搶走焦點，鍵盤才能一直操作 */
+npPop.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+/* 選取的音如果在畫面外（或被工具列蓋住）才捲動，而且只捲必要的距離 */
+function ensureVisible(){
+ const e=elAt(SEL_LOC);if(!e)return;const r=e.getBoundingClientRect(),top=document.getElementById('bar').getBoundingClientRect().bottom+8,bot=innerHeight-40;
+ if(r.top<top)window.scrollBy(0,r.top-top-20);else if(r.bottom>bot)window.scrollBy(0,r.bottom-bot+60);
+}
+const beatTxt=t=>{const q=t/4,w=Math.floor(q+1e-6),f=Math.round((q-w)*4);const F=['','¼','½','¾'][f]||'';return(w||!F?w:'')+F};
+/* 小節編號與拍數檢查 */
+function markBars(ms){
+ document.querySelectorAll('#score .edno').forEach(x=>x.remove());if(!EDIT_MODE)return;
+ ms.forEach((m,i)=>{const e=m.items.find(x=>x.n&&x.n.el),M=e&&e.n.el.closest('.m');if(!M)return;
+  const s=document.createElement('span');s.className='edno';s.textContent=i+1;const df=m.dur-m.cap,edge=i===0||i===ms.length-1;
+  if(Math.abs(df)>0.01&&!(df<0&&(edge||(m.bar&&m.bar.v===':|')||m.rep||(ms[i-1].bar&&ms[i-1].bar.v===':|')))){const b=document.createElement('b');b.textContent=(df>0?'多 ':'少 ')+beatTxt(Math.abs(df))+' 拍';s.appendChild(b)}
+  M.appendChild(s)});
+}
 function syncSlur(){
- const box=document.getElementById('npSlur'),info=document.getElementById('npSlurInfo');box.innerHTML='';
- const flat=allNoteRefs(),k=flat.findIndex(r=>locOf(r)===SEL_LOC);if(k<0)return;
- if(SLUR_START&&!flat.some(r=>locOf(r)===SLUR_START))SLUR_START=null;
- const btn=(t,fn,cls,title)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;if(title)b.title=title;b.onclick=fn;box.appendChild(b);return b};
- const nx=btn('⌒下一音',()=>flat[k+1]&&addSlur(SEL_LOC,locOf(flat[k+1])),'','把這個音和下一個音連起來');nx.disabled=!flat[k+1];
- if(!SLUR_START)btn('設為起點',()=>{SLUR_START=SEL_LOC;syncPop()},'','要連好幾個音時：先在第一個音按這裡，再到最後一個音按「連到這裡」');
- else if(SLUR_START===SEL_LOC)btn('取消起點',()=>{SLUR_START=null;syncPop()});
- else{btn('⌒連到這裡',()=>addSlur(SLUR_START,SEL_LOC),'on');btn('取消',()=>{SLUR_START=null;syncPop()})}
- const p=slurPairs(flat).find(([x,y])=>x<=k&&k<=y);
- if(p)btn('刪除此線',delSlur,'danger');
- const msgs=[];
- if(p)msgs.push('這個音在第 '+(p[0]+1)+'–'+(p[1]+1)+' 音的'+slurName(flat,p[0],p[1])+'上');
- if(SLUR_START){const s0=flat.findIndex(r=>locOf(r)===SLUR_START);msgs.push(SLUR_START===SEL_LOC?'已設為起點，請點最後一個音，再按「⌒連到這裡」':'起點是第 '+(s0+1)+' 音（橘色虛線框）')}
- info.textContent=msgs.join('；');info.style.display=msgs.length?'block':'none';
+ const box=document.getElementById('npSlur'),info=document.getElementById('npSlurInfo');box.innerHTML='';info.textContent='';
  document.querySelectorAll('#score .n.slurstart').forEach(x=>x.classList.remove('slurstart'));
- if(SLUR_START){const e=document.querySelector(`#score .n[data-loc="${SLUR_START}"]`);if(e)e.classList.add('slurstart')}
+ const flat=allNoteRefs(),k=flat.findIndex(r=>locOf(r)===SEL_LOC);if(k<0)return;
+ const btn=(t,fn,cls,title)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;if(title)b.title=title;b.onclick=fn;box.appendChild(b);return b};
+ const R=selRefs();
+ if(R.length>1)btn('⌒ 連起選取的 '+R.length+' 個音',()=>addSlur(locOf(R[0]),locOf(R[R.length-1])));
+ else{
+  btn('⌒ 連下一音',()=>flat[k+1]&&addSlur(SEL_LOC,locOf(flat[k+1])),'','把這個音和下一個音連起來（S）').disabled=!flat[k+1];
+  if(!SLUR_START)btn('設為起點',()=>{SLUR_START=SEL_LOC;syncPop()},'','先在第一個音按這裡，再點最後一個音，按「連到這裡」');
+  else{if(SLUR_START!==SEL_LOC)btn('⌒ 連到這裡',()=>addSlur(SLUR_START,SEL_LOC),'on');btn('取消起點',()=>{SLUR_START=null;syncPop()})}
+ }
+ const p=slurPairs(flat).find(([x,y])=>x<=k&&k<=y);if(p)btn('刪除此線',delSlur,'danger');
+ const msgs=[];if(p)msgs.push('這個音在'+slurName(flat,p[0],p[1])+'上');if(SLUR_START===SEL_LOC)msgs.push('請點最後一個音，再按「⌒ 連到這裡」');info.textContent=msgs.join('；');
+ const e=elAt(SLUR_START);if(e)e.classList.add('slurstart');
+}
+function hlStaff(){
+ document.querySelectorAll('#staff .edsel').forEach(x=>x.classList.remove('edsel'));if(!EDIT_MODE||!VIEWS.staff||!visualObj||!SEL_LOC)return;
+ const f=allNoteRefs();let i=f.findIndex(r=>locOf(r)===SEL_LOC),m;for(;i>=0&&!m;i--){const loc=locOf(f[i]);m=ABCMAP.find(x=>x.el&&x.el.dataset.loc===loc)}
+ if(!m)return;try{const x=visualObj.getElementFromChar(m.b-1);const s=x&&x.abselem&&x.abselem.elemset;(s||[]).forEach(g=>g&&g.classList&&g.classList.add('edsel'))}catch(e){}
 }
 function syncPop(){
- const ref=locNote(SEL_LOC);if(!ref){closePop();return}
- const {n}=ref;
- document.querySelectorAll('.n.selected').forEach(x=>x.classList.remove('selected'));
- const eln=document.querySelector(`.n[data-loc="${SEL_LOC}"]`);if(eln)eln.classList.add('selected');
- document.getElementById('npTitle').textContent='編輯音符 #'+((eln?+eln.dataset.idx:0)+1)+(FIX?'（固定調）':'');
- const fv=FIX&&/[1-7]/.test(n.d)?fixedView(n,keyAt(ref.li,ref.wi)):{d:n.d,a:n.acc||''};
- npPop.querySelectorAll('#npPitch button').forEach(b=>b.classList.toggle('on',b.dataset.d===fv.d));
- npPop.querySelectorAll('button[data-acc]').forEach(b=>b.classList.toggle('on',b.dataset.acc===fv.a));
- npPop.querySelectorAll('button[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===(n.u||'')));
- document.getElementById('npDot').classList.toggle('on',!!n.dot);
+ if(!EDIT_MODE)return;const ref=locNote(SEL_LOC),q=id=>document.getElementById(id);if(!ref)SEL_LOC=null;
+ document.querySelectorAll('#score .n.selected,#score .n.insel').forEach(x=>x.classList.remove('selected','insel'));
+ const R=ref?selRefs():[];if(R.length>1)R.forEach(r=>{const e=elAt(locOf(r));if(e)e.classList.add('insel')});
+ const e=elAt(SEL_LOC);if(e)e.classList.add('selected');
+ const ms=measureList();markBars(ms);
+ q('edSel').classList.toggle('on',!INPUT);q('edInp').classList.toggle('on',INPUT);q('edUndo').disabled=!HIST.length;q('edRedo').disabled=!FUT.length;q('edRange').classList.toggle('on',RANGE_ARM);q('edPaste').disabled=!CLIP;q('edFixed').checked=FIXED;
+ npPop.querySelectorAll('.np-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));npPop.querySelectorAll('.np-tab').forEach(b=>b.classList.toggle('show',b.dataset.tab===TAB));
+ const n=ref&&ref.n,pr=INPUT?locNote(LAST_IN):ref,pn=pr&&pr.n,fv=pn&&(FIX&&isP(pn)?fixedView(pn,keyAt(pr.li,pr.wi)):{d:pn.d,a:pn.acc||''});
+ npPop.querySelectorAll('#npPitch button').forEach(b=>b.classList.toggle('on',!INPUT&&!!fv&&b.dataset.d===fv.d));
+ npPop.querySelectorAll('button[data-acc]').forEach(b=>b.classList.toggle('on',!!pn&&isP(pn)&&b.dataset.acc===fv.a&&fv.a!==''));
+ const [bt,dot]=splitT(curT());npPop.querySelectorAll('#edDur button[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===bt));q('npDot').classList.toggle('on',!!dot);
+ syncSlur();hlStaff();
+ const T=q('npTitle');if(!ref){T.textContent='點譜上的音符開始編輯。';q('npLy').value=q('npCh').value='';return}
+ const f=findIt(ms,n),m=f.m,x=m.items[f.i];q('edTri').classList.toggle('on',!!x.tri);
  let gr=n.grace||'';if(gr&&FIX){const g=fixd(+gr[0],gr.slice(1),keyAt(ref.li,ref.wi));gr=g.d+(g.o?g.o[0]:'')}
- document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
- if(document.activeElement!==document.getElementById('npLy'))document.getElementById('npLy').value=n.ly||'';
- if(document.activeElement!==document.getElementById('npCh'))document.getElementById('npCh').value=n.chord||'';
- {const ds=ref.ni>0?[]:noteDyns(ref.li,ref.wi);npPop.querySelectorAll('button[data-dyn]').forEach(b=>{const k=b.dataset.dyn;b.classList.toggle('on',ds.includes(k)||(k==='ferm'&&ds.includes('fermata'))||(k==='rit'&&ds.includes('rall'))||(k==='atempo'&&ds.includes('a tempo')))})}
- syncSlur();
- npPop.style.display='block';
- if(eln)posPop(eln);
+ q('npGrD').value=gr?gr[0]:'';q('npGrO').value=gr.length>1?gr.slice(1,2):'';
+ if(document.activeElement!==q('npLy'))q('npLy').value=n.ly||'';if(document.activeElement!==q('npCh'))q('npCh').value=n.chord||'';
+ const ds=x.dyn.map(dn);npPop.querySelectorAll('button[data-dyn]').forEach(b=>b.classList.toggle('on',ds.includes(b.dataset.dyn)));
+ q('edBar').value=m.bar?m.bar.v:'|';q('edRepS').classList.toggle('on',!!m.rep);
+ const lead=m.items.slice(0,m.items.findIndex(y=>y.n)).filter(y=>y.w);const tv=(lead.find(y=>y.w.time)||{w:{}}).w.time||'',kv=(lead.find(y=>y.w.key)||{w:{}}).w.key||'';
+ {const s=q('edTime');if(tv&&![...s.options].some(o=>o.value===tv))s.add(new Option(tv,tv));s.value=tv;q('edKey').value=kv}
+ let pos=m.off;for(let i=0;i<f.i;i++)pos+=itLen(m.items[i]);const df=m.dur-m.cap;
+ T.textContent=(INPUT?'連續輸入：下一個音會寫在橘色格子。　':R.length>1?'選了 '+R.length+' 個音。　':'')+'第 '+(m.i+1)+' 小節，第 '+(Math.floor(pos/4+1e-6)+1)+' 拍（'+m.ts.join('/')+(FIX?'，固定調':'')+'）　';
+ if(Math.abs(df)>0.01&&!(m.off>0)){const b=document.createElement('b');b.textContent='這個小節'+(df>0?'多':'少')+'了 '+beatTxt(Math.abs(df))+' 拍';T.appendChild(b)}
 }
-function editCur(fn,kind){const ref=locNote(SEL_LOC);if(!ref)return;fn(ref.n,ref);const keep=SEL_LOC;src=ser(model);store(kind);render();SEL_LOC=keep;syncPop()}
-function stepNote(delta){
- const all=[...document.querySelectorAll('#score .n[data-loc]')];if(!all.length)return;
- const i=all.findIndex(x=>x.dataset.loc===SEL_LOC);const nx=all[Math.max(0,Math.min(all.length-1,(i<0?0:i)+delta))];
- if(nx){SEL_LOC=nx.dataset.loc;syncPop();nx.scrollIntoView({block:'nearest',behavior:'smooth'});previewCur()}
+/* 只改音符屬性（歌詞、和弦、倚音），不動拍子 */
+function editCur(fn,kind){const ref=curNote();if(!ref)return;fn(ref.n,ref);src=ser(model);store(kind);render();syncPop()}
+function stepNote(delta,ext){
+ const f=allNoteRefs();if(!f.length)return;const i=f.findIndex(r=>locOf(r)===SEL_LOC),j=Math.max(0,Math.min(f.length-1,i<0?0:i+delta));
+ select(locOf(f[j]),ext);ensureVisible();if(!ext)previewCur();
 }
-/* 升降半音（鍵盤 ↑↓，2026-12 新增）：首調往上用 ♯、往下用 ♭ 的寫法；
+/* 升降半音（鍵盤 ↑↓）：首調往上用 ♯、往下用 ♭ 的寫法；
    固定調模式依固定調音名升降（升降號寫法跟畫面顯示一樣，依調性用 ♯ 或 ♭）後再換回首調。超出高低各三個八度點就不動。 */
 const SEMI_UP=['1','#1','2','#2','3','4','#4','5','#5','6','#6','7'],SEMI_DN=['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
 function spellSemi(st,dir){const oct=Math.floor(st/12),t=(dir>0?SEMI_UP:SEMI_DN)[st-12*oct];return{d:t.slice(-1),acc:t.length>1?t[0]:'',oct}}
-function stepSemi(dir){
- const ref=locNote(SEL_LOC);if(!ref||!/[1-7]/.test(ref.n.d))return;
- const n=ref.n;let m=null;
+function stepSemi(dir){editPitch((n,ref)=>{
+ let m=null;
  if(FIX){
-  const key=keyAt(ref.li,ref.wi),f=fixedView(n,key),sd=FLK.has(key)?-1:1,sp=spellSemi(LET_SEMI[f.L]+f.acc+12*f.oct+dir,sd);
-  m=fixedToMovable(+sp.d-1,accOf(sp.acc),sp.oct,key);
-  if(!m){const s2=spellSemi(LET_SEMI[f.L]+f.acc+12*f.oct+dir,-sd);m=fixedToMovable(+s2.d-1,accOf(s2.acc),s2.oct,key)}
- }else{
-  const sp=spellSemi(MAJ[+n.d-1]+accOf(n.acc)+12*octOf(n.o)+dir,dir);
-  if(Math.abs(sp.oct)<=3)m={d:sp.d,acc:sp.acc,o:octStr(sp.oct)};
- }
- if(!m||Math.abs(octOf(m.o))>3&&!FIX)return;
- editCur(x=>Object.assign(x,m));previewCur();
-}
+  const key=keyAt(ref.li,ref.wi),f=fixedView(n,key),st=LET_SEMI[f.L]+f.acc+12*f.oct+dir,sd=FLK.has(key)?-1:1;
+  for(const s of[sd,-sd]){const p=spellSemi(st,s);m=m||fixedToMovable(+p.d-1,accOf(p.acc),p.oct,key)}
+ }else{const p=spellSemi(MAJ[+n.d-1]+accOf(n.acc)+12*octOf(n.o)+dir,dir);if(Math.abs(p.oct)<=3)m={d:p.d,acc:p.acc,o:octStr(p.oct)}}
+ if(m)Object.assign(n,m);
+})}
 document.getElementById('score').addEventListener('click',e=>{
- if(!EDIT_MODE)return;
- if(e.target.closest('input.ch'))return;
- const eln=e.target.closest('.n[data-loc]');if(!eln)return;
- e.stopPropagation();SEL_LOC=eln.dataset.loc;syncPop();
+ if(!EDIT_MODE)return;const eln=e.target.closest('.n[data-loc]');if(!eln)return;e.stopPropagation();
+ const ext=(e.shiftKey||RANGE_ARM)&&!!SEL_LOC&&!INPUT;RANGE_ARM=false;select(eln.dataset.loc,ext);if(!ext)previewCur();
 });
-npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>setAcc(b.dataset.acc));
-function noteDyns(li,wi){const L=model[li]||[],out=[];for(let i=wi-1;i>=0&&L[i].dyn;i--)out.push(L[i].dyn);return out}
-function toggleDyn(kind){
- const ref=locNote(SEL_LOC);if(!ref)return;
- /* 2026-12-22 修正：記號寫在一組相連音符（如 4_5_）前面，只會作用在第一個音，不能加在第二個以後的音 */
- if(ref.ni>0){npMsg('延長、rit.、a tempo 只能加在一組相連音符（例如 4_5_）的第一個音。');return}
- let {li,wi,ni}=ref;const L=model[li];
- const match=d=>d===kind||(kind==='ferm'&&d==='fermata')||(kind==='rit'&&d==='rall');
- // 找到這個音所在 word 前面的 dyn 區塊起點
- let s=wi;while(s>0&&L[s-1].dyn)s--;
- const existing=[];for(let i=s;i<wi;i++)if(match(L[i].dyn))existing.push(i);
- if(existing.length){
-  for(let i=existing.length-1;i>=0;i--){L.splice(existing[i],1);wi--}
- }else{
-  L.splice(wi,0,{dyn:kind});wi++;
- }
- SEL_LOC=li+':'+wi+':'+ni;src=ser(model);store();render();syncPop();
+/* ---- 從這裡播放 ---- */
+let STAFF_T=0;
+function flushStaff(){if(STAFF_T){clearTimeout(STAFF_T);STAFF_T=0;keepScroll(renderStaff);hlStaff()}}
+function keepScroll(fn){const y=scrollY,b=document.body;b.style.minHeight=document.documentElement.scrollHeight+'px';try{fn()}finally{b.style.minHeight='';if(Math.abs(scrollY-y)>1)window.scrollTo(0,y)}}
+function playHere(){
+ if(!synthCtl)return;if(synthCtl.isStarted){synthCtl.play();return} /* abcjs 的 play() 再呼叫一次就是暫停 */
+ flushStaff();try{const a=ABCJS.synth.activeAudioContext&&ABCJS.synth.activeAudioContext();if(a&&a.state==='suspended')a.resume()}catch(e){}
+ const e=elAt(selRefs().length?locOf(selRefs()[0]):SEL_LOC);if(e)seekToNote(e);
+ RSQ=RSQ.then(()=>{if(!synthCtl.isStarted)return synthCtl.play()}).catch(e=>console.log(e));
 }
-npPop.querySelectorAll('button[data-dyn]').forEach(b=>b.onclick=()=>toggleDyn(b.dataset.dyn));
-npPop.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>editCur(n=>{n.u=b.dataset.u}));
-document.getElementById('npDot').onclick=()=>editCur(n=>{n.dot=n.dot?'':'.'});
-document.getElementById('npOctUp').onclick=()=>{editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)+1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});previewCur()};
-document.getElementById('npOctDn').onclick=()=>{editCur(n=>{if(!/[1-7]/.test(n.d))return;const cur=[...(n.o||'')].reduce((s,c)=>s+(c==="'"?1:-1),0)-1;n.o=cur>0?"'".repeat(Math.min(3,cur)):",".repeat(Math.min(3,-cur))});previewCur()};
+/* ---- 直接在譜上打歌詞／和弦：空白鍵或 Enter 跳下一個音；一次打多個字時，一個音放一個字 ---- */
+const edText=document.getElementById('edText');
+function textSlots(){const f=allNoteRefs();return TEXT&&TEXT.k==='ly'?lyricSlots(f).map(i=>f[i]):f}
+function openText(k){
+ const r=curNote();if(!r)return;TEXT={k};const f=allNoteRefs(),i=f.findIndex(x=>x.n===r.n),S=textSlots();
+ const t=S.find(x=>f.indexOf(f.find(y=>y.n===x.n))>=i);if(!t){TEXT=null;npMsg('後面沒有可以放歌詞的音。');return}
+ if(INPUT)setInput(false);select(locOf(t));ensureVisible();placeText();
+}
+function placeText(){
+ const e=elAt(SEL_LOC),n=locNote(SEL_LOC).n,b=e.querySelector(TEXT.k==='ly'?'.ly':'.ch').getBoundingClientRect(),h=Math.max(28,b.height+6);
+ edText.style.cssText='display:block;left:'+Math.max(2,Math.min(document.documentElement.clientWidth-(TEXT.k==='ly'?100:92),b.left-4)+scrollX)+'px;top:'+(b.top+scrollY-3)+'px;width:'+(TEXT.k==='ly'?96:88)+'px;height:'+h+'px;font-size:'+Math.max(16,b.height*0.7)+'px';
+ TEXT.old=(TEXT.k==='ly'?n.ly:n.chord)||'';edText.value=TEXT.old;edText.focus({preventScroll:true});edText.select();
+}
+function lyTokens(s){
+ const out=[];let pre='';for(const x of s.replace(/[{}]/g,'').match(/\d\.|[A-Za-z0-9'’]+|\s+|[^\s]/gu)||[]){
+  if(/^\s+$/.test(x))continue;if(/^\d\.$/.test(x)){pre=x;continue}
+  if(/^[\p{P}\p{S}]$/u.test(x)&&out.length&&!pre)out[out.length-1]+=x;else{out.push(pre+x);pre=''}
+ }
+ if(pre)out.push(pre);return out;
+}
+function saveText(){
+ const v=edText.value.trim();if(v===TEXT.old)return 0;const S=textSlots(),i=S.findIndex(r=>locOf(r)===SEL_LOC);
+ let k=1;
+ if(TEXT.k==='ch')S[i].n.chord=v.replace(/[\[\]\s]/g,'');
+ else{const t=lyTokens(v);if(t.length<2)S[i].n.ly=t[0]||'';else{t.forEach((c,j)=>{if(S[i+j])S[i+j].n.ly=c});k=Math.min(t.length,S.length-i);if(t.length>S.length-i)npMsg('後面的音不夠，有 '+(t.length-S.length+i)+' 個字沒有放進去。')}}
+ src=ser(model);store();render();return k;
+}
+function moveText(d){
+ const k=d>0?Math.max(1,saveText()):(saveText(),1),S=textSlots(),i=S.findIndex(r=>locOf(r)===SEL_LOC),t=S[i+d*k];
+ if(!t){closeText();npMsg(d>0?'已經到最後一個音。':'已經是第一個音。');return}select(locOf(t));ensureVisible();placeText();
+}
+function closeText(){if(!TEXT)return;saveText();TEXT=null;edText.style.display='none';edText.blur();syncPop()}
+edText.addEventListener('keydown',e=>{
+ e.stopPropagation();if(e.isComposing||e.keyCode===229)return;
+ if(e.key===' '||e.key==='Enter'||e.key==='Tab'){e.preventDefault();moveText(e.shiftKey?-1:1)}
+ else if(e.key==='Escape'){e.preventDefault();closeText()}
+ else if(e.key==='ArrowRight'&&edText.selectionStart===edText.value.length){e.preventDefault();moveText(1)}
+ else if(e.key==='ArrowLeft'&&edText.selectionEnd===0){e.preventDefault();moveText(-1)}
+});
+edText.addEventListener('blur',()=>closeText());
+/* ---- 工具列按鈕 ---- */
+{const on=(id,fn)=>{document.getElementById(id).onclick=fn};
+ on('edSel',()=>setInput(false));on('edInp',()=>setInput(true));on('edUndo',undo);on('edRedo',redo);on('edPlay',playHere);
+ on('edRange',()=>{if(!curNote())return;if(INPUT)setInput(false);RANGE_ARM=!RANGE_ARM;syncPop();if(RANGE_ARM)npMsg('請點這一段的最後一個音。')});
+ on('edCopy',()=>{copySel();syncPop()});on('edCut',cutSel);on('edPaste',pasteClip);on('npDot',toggleDot);on('edTri',toggleTri);on('npOctUp',()=>stepOct(1));on('npOctDn',()=>stepOct(-1));
+ on('npIns',insertNote);on('npDel',deleteSel);on('edLy',()=>openText('ly'));on('edCh',()=>openText('ch'));on('edCresc',()=>toggleHair('<'));on('edDim',()=>toggleHair('>'));
+ on('edAddBar',addBar);on('edRepS',toggleRep);on('edBreak',toggleBreak);
+ const help=document.getElementById('edHelpBox');on('edHelp',()=>{help.style.display='block'});on('edHelpX',()=>{help.style.display='none'});help.onclick=e=>{if(e.target===help)help.style.display='none'};
+ npPop.querySelectorAll('#edDur button[data-t]').forEach(b=>b.onclick=()=>setDur(+b.dataset.t));
+ npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>setAcc(b.dataset.acc));
+ npPop.querySelectorAll('button[data-dyn]').forEach(b=>b.onclick=()=>toggleDyn(b.dataset.dyn));
+ npPop.querySelectorAll('.np-tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;try{localStorage.setItem('edTab',TAB)}catch(e){}syncPop()});
+ document.getElementById('edFixed').onchange=e=>{FIXED=e.target.checked;e.target.blur();try{localStorage.setItem('edFixed',FIXED?'1':'0')}catch(x){}};
+ const ks=document.getElementById('edKey');KEYN.forEach(k=>ks.add(new Option('1='+k,k)));
+ const sel=(id,fn)=>{const s=document.getElementById(id);s.onchange=()=>{const v=s.value;s.blur();fn(v)}};
+ sel('edBar',setBar);sel('edTime',v=>setBarMeta('time',v));sel('edKey',v=>setBarMeta('key',v));
+ for(const id of['npLy','npCh'])document.getElementById(id).addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'||e.key==='Escape')e.target.blur()});
+}
+function cutSel(){if(copySel()){const f=FIXED;FIXED=true;try{deleteSel()}finally{FIXED=f}syncPop()}}
 const updGr=()=>editCur((n,ref)=>{const d=document.getElementById('npGrD').value,o=document.getElementById('npGrO').value;
  if(!d||!FIX){n.grace=d?d+o:'';return}
  const m=fixedToMovable(+d-1,0,octOf(o),keyAt(ref.li,ref.wi));
  if(m&&!m.acc)n.grace=m.d+m.o;else npMsg('倚音不能標升降，這個音在這個調要加升降記號，請切回首調再改。');
 });
 document.getElementById('npGrD').onchange=updGr;document.getElementById('npGrO').onchange=updGr;
-document.getElementById('npLy').oninput=e=>editCur(n=>{n.ly=e.target.value.replace(/[\{\}\s]/g,'')},'type');
+document.getElementById('npLy').oninput=e=>{if(!e.isComposing)editCur(n=>{n.ly=e.target.value.replace(/[\{\}\s]/g,'')},'type')};
+document.getElementById('npLy').addEventListener('compositionend',e=>editCur(n=>{n.ly=e.target.value.replace(/[\{\}\s]/g,'')},'type'));
 document.getElementById('npCh').oninput=e=>editCur(n=>{n.chord=e.target.value.trim().replace(/[\[\]\s]/g,'')},'type');
-document.getElementById('npPrev').onclick=()=>stepNote(-1);
-document.getElementById('npNext').onclick=()=>stepNote(1);
-document.getElementById('npIns').onclick=()=>{
- const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
- const {li,wi,ni,w,n}=ref;w.notes.splice(ni+1,0,{acc:'',d:'1',o:n.o||'',u:n.u||'',dot:''});
- SEL_LOC=li+':'+wi+':'+(ni+1);src=ser(model);store();render();syncPop();
-};
-/* 刪除音符（2026-12 修改）：和弦、歌詞若下一個音沒有，就移到下一個音；
-   圓滑線／連結線的起點移到下一個音、終點移到前一個音，不會留下只有一邊的括號 */
 function allNoteRefs(){const r=[];model.forEach((l,li)=>l.forEach((w,wi)=>{if(w.notes)w.notes.forEach((n,ni)=>r.push({li,wi,ni,w,n}))}));return r}
 function cleanEmptyBars(){
  let removed=0;
@@ -860,27 +1302,8 @@ function cleanEmptyBars(){
  });
  return removed;
 }
-document.getElementById('npDel').onclick=()=>{
- const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
- const {li,wi,ni,w,n}=ref;
- const flat=allNoteRefs(),k=flat.findIndex(x=>x.n===n),prev=flat[k-1]&&flat[k-1].n,next=flat[k+1]&&flat[k+1].n;
- const msg=[];
- if(n.chord){if(next&&!next.chord){next.chord=n.chord;msg.push('和弦 '+n.chord+' 已移到下一個音')}else msg.push('和弦 '+n.chord+' 已一併刪除（下一個音已有和弦）')}
- if(n.ly&&next&&!next.ly){next.ly=n.ly;msg.push('歌詞「'+n.ly+'」已移到下一個音')}
- if(n.open&&!n.close){if(next&&!next.close)next.open=true;else if(next)next.close=false}
- if(n.close&&!n.open){if(prev&&!prev.open)prev.close=true;else if(prev)prev.open=false}
- w.notes.splice(ni,1);if(!w.notes.length)model[li].splice(wi,1);
- if(cleanEmptyBars())msg.push('已一併清除空小節線');
- const before=[...document.querySelectorAll('#score .n[data-loc]')];
- const keepIdx=before.findIndex(x=>x.dataset.loc===SEL_LOC);
- src=ser(model);store();render();
- const all=[...document.querySelectorAll('#score .n[data-loc]')];
- if(!all.length){closePop();return}
- SEL_LOC=all[Math.min(all.length-1,Math.max(0,keepIdx))].dataset.loc;syncPop();
- if(msg.length)npMsg(msg.join('；'));
-};
 document.getElementById('npDelBar').onclick=()=>{
- const ref=locNote(SEL_LOC);if(!ref)return;SLUR_START=null;
+ const ref=curNote();if(!ref)return;if(measureList().length<2){npMsg('只剩一個小節，不能刪除。');return}SLUR_START=null;
  const {li,wi}=ref,line=model[li];
  if(!line)return;
  let a=wi;while(a>0&&!line[a-1].bar)a--;
@@ -903,21 +1326,29 @@ document.getElementById('npDelBar').onclick=()=>{
  const keepIdx=Math.max(0,before.findIndex(x=>x.dataset.loc===firstLoc));
  line.splice(a,endIdx-a,...keepMeta);
  cleanEmptyBars();
- src=ser(model);store();render();
+ src=ser(model);store();render();ANCHOR=null;LAST_IN=null;
  const all=[...document.querySelectorAll('#score .n[data-loc]')];
  if(!all.length){closePop();return}
- SEL_LOC=all[Math.min(all.length-1,keepIdx)].dataset.loc;syncPop();
+ SEL_LOC=all[Math.min(all.length-1,keepIdx)].dataset.loc;syncPop();ensureVisible();
  npMsg('已刪除整個小節（可用 Ctrl／⌘＋Z 復原）');
 };
 addEventListener('keydown',e=>{
- if(!EDIT_MODE||!SEL_LOC)return;
- if(e.target.closest('input,textarea,select,[contenteditable]')){if(e.key==='Escape'){e.target.blur();closePop()}return}
- if(e.key==='Escape'){closePop();return}
- if(e.key==='ArrowLeft'){e.preventDefault();stepNote(-1);return}
- if(e.key==='ArrowRight'){e.preventDefault();stepNote(1);return}
- if(e.key==='ArrowUp'){e.preventDefault();if(e.shiftKey)document.getElementById('npOctUp').click();else stepSemi(1);return}
- if(e.key==='ArrowDown'){e.preventDefault();if(e.shiftKey)document.getElementById('npOctDn').click();else stepSemi(-1);return}
- if(/^[0-7\-]$/.test(e.key)){e.preventDefault();setDigit(e.key)}
+ if(!EDIT_MODE)return;
+ if(document.getElementById('edHelpBox').style.display==='block'){if(e.key==='Escape')document.getElementById('edHelpBox').style.display='none';return}
+ if(e.target.closest('input,textarea,select,[contenteditable]')||e.isComposing)return;
+ const k=e.key,l=k.toLowerCase();
+ if(e.ctrlKey||e.metaKey){
+  if(l==='c'&&!String(getSelection())){e.preventDefault();copySel();syncPop()}else if(l==='x'){e.preventDefault();cutSel()}else if(l==='v'){e.preventDefault();pasteClip()}
+  return;
+ }
+ if(e.altKey)return;
+ const go={ArrowLeft:()=>stepNote(-1,e.shiftKey&&!INPUT),ArrowRight:()=>stepNote(1,e.shiftKey&&!INPUT),ArrowUp:()=>e.shiftKey?stepOct(1):stepSemi(1),ArrowDown:()=>e.shiftKey?stepOct(-1):stepSemi(-1),
+  Escape:()=>{if(RANGE_ARM){RANGE_ARM=false;syncPop()}else if(INPUT)setInput(false);else if(ANCHOR){ANCHOR=null;syncPop()}},
+  Delete:deleteSel,Backspace:()=>{if(INPUT)stepNote(-1);deleteSel()},' ':playHere,'.':toggleDot,'[':()=>stepDur(-1),']':()=>stepDur(1),'#':()=>setAcc('#'),
+  n:()=>setInput(!INPUT),t:toggleTri,l:()=>openText('ly'),k:()=>openText('ch'),b:()=>setAcc('b'),'=':()=>setAcc(''),
+  s:()=>{const R=selRefs();if(R.length>1)addSlur(locOf(R[0]),locOf(R[R.length-1]));else{const f=allNoteRefs(),i=f.findIndex(r=>locOf(r)===SEL_LOC);if(f[i+1])addSlur(SEL_LOC,locOf(f[i+1]))}}};
+ const fn=go[k]||go[l]||(/^[0-7\-]$/.test(k)?()=>setDigit(k):null);
+ if(fn){e.preventDefault();fn()}
 });
 $('#save').onclick=async()=>{
  try{
@@ -1452,6 +1883,8 @@ function warpTimer(){
 }
 function doReset(){
  if(!synthCtl||!visualObj)return;
+ /* 編輯中不要每改一次就重新載入音訊，也不要捲回播放位置；等按播放時再載入 */
+ if(EDIT_MODE&&synthCtl.isLoaded){try{synthCtl.pause()}catch(e){}try{synthCtl.destroy()}catch(e){}synthCtl.isStarted=false;synthCtl.isLoaded=false}
  const was=!!synthCtl.isStarted,loaded=!!synthCtl.isLoaded,pct=synthCtl.percent||0;
  if(!loaded){try{if(synthCtl.midiBuffer)synthCtl.destroy()}catch(e){}synthCtl.isLoaded=false;return synthCtl.setTune(visualObj,false,audioOpts()).then(()=>{warpTimer()}).catch(()=>{})}
  try{synthCtl.pause()}catch(e){}
@@ -1484,6 +1917,7 @@ const cursor={onStart(){},onFinished(){document.querySelectorAll('#staff .hl,.n.
   if(!VIEWS.jp&&!VIEWS.gtab&&!VIEWS.utab&&VIEWS.staff){const e0=(ev.elements||[])[0];tgt=e0&&e0[0]}
   if(tgt&&AO.scroll!==false)follow(tgt)}};
 function follow(el){
+ if(EDIT_MODE&&!(synthCtl&&synthCtl.isStarted))return;
  if(TWO){const pr=paper.getBoundingClientRect(),r=el.getBoundingClientRect(),z=ZCUR||1,sp=paper.clientWidth+GAP;
   const x=(r.left-pr.left)/z+paper.scrollLeft,p=Math.floor((x+4)/sp);if(p!==PAGE)goPage(p);return}
  const r=el.getBoundingClientRect(),top=document.getElementById('bar').getBoundingClientRect().bottom;
@@ -1531,7 +1965,8 @@ function seekToNote(nEl){
   if(hits.length){seekWhere(sc=>hits.includes(abcEntryAt(sc)));return}
  }
 }
-function staffClick(abcelem){if(EDIT_MODE||!abcelem||abcelem.startChar==null)return;const c=abcelem.startChar;seekWhere(sc=>sc===c)}
+function staffClick(abcelem){if(!abcelem||abcelem.startChar==null)return;const c=abcelem.startChar;
+ if(EDIT_MODE){const r=abcEntryAt(c);if(r&&r.el&&r.el.dataset.loc){const x=RANGE_ARM;RANGE_ARM=false;select(r.el.dataset.loc,x);if(!x)previewCur()}return}seekWhere(sc=>sc===c)}
 document.getElementById('score').addEventListener('click',e=>{
  if(EDIT_MODE||e.target.closest('input,select,button,textarea,[contenteditable]'))return;
  const nEl=e.target.closest('.n[data-loc]');if(!nEl)return;
@@ -1670,14 +2105,19 @@ document.querySelectorAll('#views button[data-v]').forEach(b=>b.onclick=()=>{
  gs.onchange=()=>{GOCT=gs.value;try{localStorage.setItem('guitarOct',GOCT)}catch(e){}render()};
  us.onchange=()=>{UOCT=us.value;try{localStorage.setItem('ukeOct',UOCT)}catch(e){}render()};}
 document.getElementById('xml').onclick=()=>{const t=document.querySelector('h1').textContent.trim();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toMusicXML()],{type:'application/vnd.recordare.musicxml+xml'}));a.download=t+'.musicxml';document.body.appendChild(a);a.click();a.remove()};
-{const _r=render;render=function(){_r();drawHairs();renderStaff()}}
+/* 重畫時鎖住捲動位置（清空譜面會讓頁面瞬間變短、畫面跳到最上面）；
+   編輯中，五線譜與播放資料等停手 0.3 秒才更新，連續修改才不會卡 */
+{const _r=render;render=function(){keepScroll(()=>{_r();drawHairs();if(!EDIT_MODE)renderStaff()});
+ clearTimeout(STAFF_T);STAFF_T=0;if(EDIT_MODE)STAFF_T=setTimeout(flushStaff,300)}}
 syncViews(false);
 
 const PW=1000;
 let S=1,PRINTING=false;try{S=+localStorage.getItem('fontScale')||1}catch(e){}
 const paper=document.getElementById('paper');
 function syncPrintVars(){const pz=Math.round(0.7*S*1000)/1000,pw=Math.max(360,Math.round(PW/S));paper.style.setProperty('--pz',String(pz));paper.style.setProperty('--pw',pw+'px');return{pz,pw}}
-function applyScale(){syncPrintVars();if(TWO){const z=S*Math.min(1,innerWidth/1060);ZCUR=z;paper.style.zoom=z;paper.style.width=((innerWidth-24)/z)+'px';const top=paper.getBoundingClientRect().top+scrollY;paper.style.height=Math.max(300,(innerHeight-top-10))/z+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%';return}paper.style.height='';ZCUR=1;const f=Math.min(1,innerWidth/(PW+60)),z=f*S;paper.style.zoom=z;paper.style.width=Math.min(PW,(innerWidth-20)/z-60)+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%'}
+/* 用版面寬度而不是 innerWidth：平板、手機上內容一超寬，innerWidth 會跟著變大，結果整頁被縮小 */
+const vw=()=>document.documentElement.clientWidth;
+function applyScale(){syncPrintVars();if(TWO){const z=S*Math.min(1,vw()/1060);ZCUR=z;paper.style.zoom=z;paper.style.width=((vw()-24)/z)+'px';const top=paper.getBoundingClientRect().top+scrollY;paper.style.height=Math.max(300,(innerHeight-top-10))/z+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%';return}paper.style.height='';ZCUR=1;const f=Math.min(1,vw()/(PW+60)),z=f*S;paper.style.zoom=z;paper.style.width=Math.min(PW,(vw()-20)/z-60)+'px';document.getElementById('fsv').textContent=Math.round(S*100)+'%'}
 function setS(v){S=Math.min(2.5,Math.max(.8,Math.round(v*100)/100));try{localStorage.setItem('fontScale',S)}catch(e){}applyScale();render()}
 document.getElementById('fs-').onclick=()=>setS(S-.15);document.getElementById('fs+').onclick=()=>setS(S+.15);
 
