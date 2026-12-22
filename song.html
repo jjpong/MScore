@@ -766,7 +766,7 @@ function syncPop(){
  document.getElementById('npGrD').value=gr?gr[0]:'';document.getElementById('npGrO').value=gr.length>1?gr.slice(1,2):'';
  if(document.activeElement!==document.getElementById('npLy'))document.getElementById('npLy').value=n.ly||'';
  if(document.activeElement!==document.getElementById('npCh'))document.getElementById('npCh').value=n.chord||'';
- {const ds=noteDyns(ref.li,ref.wi);npPop.querySelectorAll('button[data-dyn]').forEach(b=>{const k=b.dataset.dyn;b.classList.toggle('on',ds.includes(k)||(k==='ferm'&&ds.includes('fermata'))||(k==='rit'&&ds.includes('rall'))||(k==='atempo'&&ds.includes('a tempo')))})}
+ {const ds=ref.ni>0?[]:noteDyns(ref.li,ref.wi);npPop.querySelectorAll('button[data-dyn]').forEach(b=>{const k=b.dataset.dyn;b.classList.toggle('on',ds.includes(k)||(k==='ferm'&&ds.includes('fermata'))||(k==='rit'&&ds.includes('rall'))||(k==='atempo'&&ds.includes('a tempo')))})}
  syncSlur();
  npPop.style.display='block';
  if(eln)posPop(eln);
@@ -805,6 +805,8 @@ npPop.querySelectorAll('button[data-acc]').forEach(b=>b.onclick=()=>setAcc(b.dat
 function noteDyns(li,wi){const L=model[li]||[],out=[];for(let i=wi-1;i>=0&&L[i].dyn;i--)out.push(L[i].dyn);return out}
 function toggleDyn(kind){
  const ref=locNote(SEL_LOC);if(!ref)return;
+ /* 2026-12-22 修正：記號寫在一組相連音符（如 4_5_）前面，只會作用在第一個音，不能加在第二個以後的音 */
+ if(ref.ni>0){npMsg('延長、rit.、a tempo 只能加在一組相連音符（例如 4_5_）的第一個音。');return}
  let {li,wi,ni}=ref;const L=model[li];
  const match=d=>d===kind||(kind==='ferm'&&d==='fermata')||(kind==='rit'&&d==='rall');
  // 找到這個音所在 word 前面的 dyn 區塊起點
@@ -1257,6 +1259,9 @@ function patchAudio(){
     for(const tr of s.tracks)for(const x of tr){
      if(x.cmd==='note'){const ns=warp(x.start),ne=warp(x.start+x.duration);x.start=ns;x.duration=Math.max(0.015,ne-ns)}
     }
+    /* 2026-12-22 修正：音拉長後要同步加長總長度，否則音訊緩衝照原長度產生，曲尾會被切掉 */
+    let end=s.totalDuration||0;for(const tr of s.tracks)for(const x of tr)if(x.cmd==='note')end=Math.max(end,x.start+x.duration);
+    s.totalDuration=end;
    }
   }catch(err){console.log(err)}
   return s};
@@ -1492,7 +1497,10 @@ function renderStaff(){
   if(pw<850)opt.wrap={minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:pw<550?2:3};
   visualObj=ABCJS.renderAbc('staff',toABC(),opt)[0];patchAudio();
   if(ABCJS.synth.supportsAudio()){
-   if(!synthCtl){synthCtl=new ABCJS.synth.SynthController();synthCtl.load('#audio',cursor,{displayLoop:true,displayRestart:true,displayPlay:true,displayProgress:true,displayWarp:true})}
+   if(!synthCtl){synthCtl=new ABCJS.synth.SynthController();synthCtl.load('#audio',cursor,{displayLoop:true,displayRestart:true,displayPlay:true,displayProgress:true,displayWarp:true});
+    /* 2026-12-22 修正：直接按播放鍵時 abcjs 會自己呼叫 go() 建立新的計時器，要在這裡也套用 rit／延長的時間伸縮，
+       否則亮燈與進度條會比聲音快 */
+    const go0=synthCtl.go.bind(synthCtl);synthCtl.go=(...a)=>go0(...a).then(r=>{warpTimer();return r});}
    resetSynth();
   }else document.getElementById('audio').textContent='這個瀏覽器不支援播放';
  }catch(err){console.log(err)}
