@@ -313,7 +313,7 @@ body.inputmode #notePop #edInp.on{background:#ffb74d}
 body:not(.show-staff) #staffwrap{position:absolute;left:-20000px;top:0;width:1000px}
 body:not(.show-score) #score{display:none}
 body.show-staff.show-score #staffwrap{margin-bottom:18px;padding-bottom:14px;border-bottom:1.5px dashed #ccc}
-#staff{margin-top:10px}
+#staff{margin-top:10px}#insLbl:empty{display:none}#insLbl{font-size:15px;color:#444;margin-top:6px}
 #staff .hl{fill:#e53935}
 #audio{max-width:1000px;margin:10px auto 0;padding:0 10px}
 @media print{#audio{display:none!important}}
@@ -350,6 +350,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
  <button id="fix" onclick="setFix(!FIX)">首調</button>
  <label>和弦圖 <select id="cdsel"><option value="off">關</option><option value="uke">烏克麗麗</option><option value="guitar">吉他</option></select></label>
  <span class="vgrp" id="views"><span>顯示</span><button type="button" data-v="jp" class="on">簡譜</button><button type="button" data-v="staff">五線譜</button><button type="button" data-v="gtab">吉他六線</button><button type="button" data-v="utab">烏克四線</button></span>
+ <label id="insw" style="display:none" title="只改變五線譜的記譜，播放的伴奏和旋律不變">五線譜給 <select id="insSel"><option value="C">C 調樂器（實音）</option><option value="Bb">B♭ 樂器（小號、單簧管）</option><option value="Eb">E♭ 樂器（中音薩克斯風）</option></select> <select id="insOct" title="記譜太高或太低時調整"><option value="0">原八度</option><option value="12">高八度</option><option value="-12">低八度</option></select></label>
  <label id="goctw" style="display:none">吉他八度 <select id="goct"><option value="auto">自動</option><option value="-12">低八度</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <label id="uoctw" style="display:none">烏克八度 <select id="uoct"><option value="auto">自動</option><option value="0">原音高</option><option value="12">高八度</option></select></label>
  <button id="two">雙頁</button><span id="pgnav"><button id="pgp">◀</button><span id="pgi"></span><button id="pgn">▶</button></span><button id="xml">下載 MusicXML</button>
@@ -371,7 +372,7 @@ body.twopage #staff{display:block!important;overflow:visible!important}body.twop
 <div id="paper">
  <h1 contenteditable id="ttl"></h1>
  <div class="meta"><span><span id="key"></span><span id="fixinfo"></span></span><span contenteditable id="credit"></span></div>
- <div id="staffwrap"><div id="staff"></div><div id="edOv"></div></div>
+ <div id="staffwrap"><div id="insLbl"></div><div id="staff"></div><div id="edOv"></div></div>
  <div id="score"></div>
  <div class="foot" contenteditable id="foot"></div>
 </div>
@@ -1199,10 +1200,11 @@ function drawOv(ms,R){
   if(g.ch)add('ovno',g.ch.r+5,g.ch.t+4,null,null,t);else add('ovno',g.l-4,g.sys.t-22,null,null,t)});
 }
 document.getElementById('staff').addEventListener('click',e=>{
- if(!staffEd())return;const G=staffGeo(),w=document.getElementById('staffwrap').getBoundingClientRect(),x=(e.clientX-w.left)/G.z,y=(e.clientY-w.top)/G.z;
+ if(!staffEd()&&(TWO||!VIEWS.staff))return;const G=staffGeo(),w=document.getElementById('staffwrap').getBoundingClientRect(),x=(e.clientX-w.left)/G.z,y=(e.clientY-w.top)/G.z;
  /* 先找最近的一行，再找最近的音，手指不用點得很準 */
  const dy=s=>y<s.t?s.t-y:y>s.b?y-s.b:0,s=G.sys.filter(s=>s.n.length).sort((a,b)=>dy(a)-dy(b))[0];if(!s)return;
  const dx=g=>x<g.l?g.l-x:x>g.r?x-g.r:0,g=[...s.n].sort((a,b)=>dx(a)-dx(b))[0];
+ if(!EDIT_MODE){if(dy(s)<45&&dx(g)<30)seekToNote(elAt(g.loc));return} /* 一般檢視：跳到最近的音播放（雙頁模式仍由 staffClick 處理） */
  const ext=(e.shiftKey||RANGE_ARM)&&!!SEL_LOC&&!INPUT;RANGE_ARM=false;select(g.loc,ext);if(!ext)previewCur();
 });
 function syncPop(){
@@ -1725,7 +1727,7 @@ let LAST_WARP=null;
 function patchAudio(){
  if(!visualObj||visualObj._accPatched)return;
  const orig=visualObj.setUpAudio.bind(visualObj);
- visualObj.setUpAudio=function(p){const s=orig(Object.assign({},p||{},{chordsOff:true}));
+ visualObj.setUpAudio=function(p){const s=orig(Object.assign({},p||{},{chordsOff:true,midiTranspose:((p&&p.midiTranspose)||0)-(visualObj._sh||0)}));
   const sc=(t,f)=>t.forEach(x=>{if(x.cmd==='note')x.volume=Math.max(0,Math.min(127,Math.round(x.volume*f)))});
   if(s.tracks[0]){
    const t0=s.tracks[0];
@@ -1781,27 +1783,28 @@ function melTonic(k){
  let sum=0,cnt=0;model.forEach(l=>l.forEach(w=>w.notes&&w.notes.forEach(n=>{if(/[1-7]/.test(n.d)){sum+=SCL[n.d-1]+12*[...n.o].reduce((s,c)=>s+(c==="'"?1:-1),0);cnt++}})));
  const avg=cnt?sum/cnt:7,i=KIDX[k]||0;return i+12*Math.round((71-avg-i)/12)+12*(typeof MELOCT!=='undefined'?MELOCT:0);
 }
-function buildEvents(){
- const k0=keys()[0]||'C';
- const tonic=melTonic;
- const ev=[];let key=k0,T=tonic(k0),cur=null,pend=null,pd=[];
+/* sh：移調樂器記譜要移的半音數（0＝實音）；只有畫五線譜時才會傳入，播放、伴奏、匯出都用實音 */
+function buildEvents(sh=0){
+ const k1=keys()[0]||'C',wk=k=>sh?KEYN[((KIDX[k]||0)+sh+120)%12]:k,k0=wk(k1);
+ const tonic=k=>melTonic(k)+sh,wc=c=>c?(sh?shiftChord(c,sh,FLATKEYS.has(wk(key))):c):null;
+ const ev=[];let key=k1,T=tonic(k1),cur=null,pend=null,pd=[];
  for(const line of model){
   for(const w of line){
    if(w.dyn){pd.push(w.dyn);continue}
    if(w.bar){ev.push({t:'bar',v:w.bar});continue}
-   if(w.key){if(w.key!==key||ev.some(e=>e.t==='n'||e.t==='r'))ev.push({t:'key',v:w.key});key=w.key;T=tonic(key);continue}
+   if(w.key){if(w.key!==key||ev.some(e=>e.t==='n'||e.t==='r'))ev.push({t:'key',v:wk(w.key)});key=w.key;T=tonic(key);continue}
    if(w.time){ev.push({t:'time',v:w.time});continue}
    let first=true;
    for(const n of w.notes){
     if(n.d==='-'){
      if(!cur)continue;
      const xd=(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1);
-     if(n.chord||pd.length){const e={...cur,dur:xd,chord:n.chord||null,ly:null,tieStop:true,tieStart:false,slurStart:false,slurStop:false,grace:null,ws:false,tri:false,el:n.el,srcN:cur.srcN,dyn:pd.length?pd:null};pd=[];cur.tieStart=true;ev.push(e);cur=e}
+     if(n.chord||pd.length){const e={...cur,dur:xd,chord:wc(n.chord),ly:null,tieStop:true,tieStart:false,slurStart:false,slurStop:false,grace:null,ws:false,tri:false,el:n.el,srcN:cur.srcN,dyn:pd.length?pd:null};pd=[];cur.tieStart=true;ev.push(e);cur=e}
      else cur.dur+=xd;
     }else{
-     const e={t:n.d==='0'?'r':'n',dur:(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1),chord:n.chord||null,ly:n.ly||null,tri:!!w.tri,ws:first,el:n.el,srcN:n,dyn:pd.length?pd:null};pd=[];
-     if(e.t==='n')Object.assign(e,pitchOf(+n.d,n.o,key,T,n.acc));
-     if(n.grace)e.grace=pitchOf(+n.grace[0],n.grace.slice(1),key,T);
+     const e={t:n.d==='0'?'r':'n',dur:(n.u==='='?1:n.u?2:4)*(n.dot?1.5:1),chord:wc(n.chord),ly:n.ly||null,tri:!!w.tri,ws:first,el:n.el,srcN:n,dyn:pd.length?pd:null};pd=[];
+     if(e.t==='n')Object.assign(e,pitchOf(+n.d,n.o,wk(key),T,n.acc));
+     if(n.grace)e.grace=pitchOf(+n.grace[0],n.grace.slice(1),wk(key),T);
      ev.push(e);cur=e;first=false;
     }
     if(n.open)pend=cur;
@@ -1885,8 +1888,8 @@ function computeTabMap(){
 function abcAcc(p,st){if(!st)return '';const k=p.step+p.oct,want=p.alter,cur=k in st.m?st.m[k]:(st.ks[p.step]||0);if(want===cur)return '';st.m[k]=want;return ({'-2':'__','-1':'_','0':'=','1':'^','2':'^^'})[want]||''}
 function keyAlters(k){const o={};for(let d=1;d<=7;d++){const p=pitchOf(d,'',k,60+(KIDX[k]||0));o[p.step]=p.alter}return o}
 function abcPitch(p){return p.oct>=5?p.step.toLowerCase()+"'".repeat(p.oct-5):p.step+",".repeat(4-p.oct)}
-function toABC(){
- const {ev,k0}=buildEvents(),title=document.querySelector('h1').textContent.trim();
+function toABC(sh=0){
+ const {ev,k0}=buildEvents(sh),title=document.querySelector('h1').textContent.trim();
  ABCMAP=[];let hairOpen=null;
  let POS=0,EXTRA=0,AST={ks:keyAlters(k0),m:{}},out=`X:1\nM:4/4\nL:1/16\nQ:1/4=${TEMPO}\n%%MIDI program ${AO.mi}\nK:${k0}\n`,line='',ly=[];
  for(const e of ev){
@@ -1983,14 +1986,28 @@ function follow(el){
  const r=el.getBoundingClientRect(),top=document.getElementById('bar').getBoundingClientRect().bottom;
  if(r.bottom>innerHeight*0.78||r.top<top+8)window.scrollTo({top:scrollY+r.top-top-innerHeight*0.12,behavior:'smooth'});
 }
+/* ===== 移調樂器用的五線譜（2026-12-26 新增） =====
+   只改五線譜的記譜（調號、音符、和弦名），播放與簡譜都不變。
+   B♭ 樂器記譜比實音高大二度（+2），E♭ 樂器高大六度（+9）；可再加減八度。
+   做法：toABC(sh) 產生移高 sh 半音的譜，patchAudio() 產生播放音高時再用 midiTranspose 扣回 sh。
+   （不用 abcjs 的 visualTranspose：遇到中途轉調和臨時記號時，音高會算錯。）
+   編輯五線譜時一律顯示實音，避免和弦、音名輸入時混淆。 */
+let INS='C',INS_OCT=0;try{INS=localStorage.getItem('staffIns')||'C';INS_OCT=+localStorage.getItem('staffInsOct')||0}catch(e){}
+const INS_SEMI={C:0,Bb:2,Eb:9};if(!(INS in INS_SEMI))INS='C';
+const staffShift=()=>EDIT_MODE||!VIEWS.staff?0:INS_SEMI[INS]+INS_OCT;
+function insLabel(){
+ const k=keys()[0]||'C',n=staffShift(),w=KEYN[((KIDX[k]||0)+n+120)%12],f=x=>x.replace('b','♭').replace('#','♯');
+ document.getElementById('insLbl').textContent=EDIT_MODE?(VIEWS.staff&&(INS!=='C'||INS_OCT)?'編輯時顯示實音；按「完成」後恢復 '+f(INS)+' 樂器用譜。':''):!n?'':INS==='C'?(n>0?'記譜比實音高八度':'記譜比實音低八度'):f(INS)+' 樂器用譜：記譜 '+f(w)+' 調（實音 '+f(k)+' 調）'+(INS_OCT?'，'+(INS_OCT>0?'高':'低')+'八度':'');
+}
 /* noSynth：五線譜編輯中只重畫，播放資料等停手 0.3 秒再更新 */
 function renderStaff(noSynth){
  if(!window.ABCJS)return;
  try{
   const pw=Math.max(300,TWO?(paper.clientWidth-GAP)/2-8:document.getElementById('paper').clientWidth-60);
-  const opt={clickListener:staffClick,selectionColor:EDIT_MODE?'currentColor':'#ff0000',responsive:'resize',add_classes:true,oneSvgPerLine:TWO||(typeof PRINTING!=='undefined'&&PRINTING),staffwidth:pw,paddingleft:0,paddingright:0,format:{gchordfont:'Arial 15 bold',vocalfont:'sans-serif 14',titlefont:'sans-serif 1'}};
+  insLabel();
+  const sh=staffShift(),opt={clickListener:staffClick,selectionColor:EDIT_MODE?'currentColor':'#ff0000',responsive:'resize',add_classes:true,oneSvgPerLine:TWO||(typeof PRINTING!=='undefined'&&PRINTING),staffwidth:pw,paddingleft:0,paddingright:0,format:{gchordfont:'Arial 15 bold',vocalfont:'sans-serif 14',titlefont:'sans-serif 1'}};
   if(pw<850)opt.wrap={minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:pw<550?2:3};
-  visualObj=ABCJS.renderAbc('staff',toABC(),opt)[0];patchAudio();
+  visualObj=ABCJS.renderAbc('staff',toABC(sh),opt)[0];visualObj._sh=sh;patchAudio();
   if(ABCJS.synth.supportsAudio()){
    if(!synthCtl){synthCtl=new ABCJS.synth.SynthController();synthCtl.load('#audio',cursor,{displayLoop:true,displayRestart:true,displayPlay:true,displayProgress:true,displayWarp:true});
     /* 2026-12-22 修正：直接按播放鍵時 abcjs 會自己呼叫 go() 建立新的計時器，要在這裡也套用 rit／延長的時間伸縮，
@@ -2027,7 +2044,7 @@ function seekToNote(nEl){
  }
 }
 function staffClick(abcelem){if(!abcelem||abcelem.startChar==null)return;const c=abcelem.startChar;
- if(EDIT_MODE)return; /* 編輯時由 #staff 的 click 處理 */
+ if(!TWO)return; /* 單頁與編輯時由 #staff 的 click 處理 */
  seekWhere(sc=>sc===c)}
 document.getElementById('score').addEventListener('click',e=>{
  if(EDIT_MODE||e.target.closest('input,select,button,textarea,[contenteditable]'))return;
@@ -2154,6 +2171,7 @@ function syncViews(rerender){
  document.body.classList.toggle('show-utab',!!VIEWS.utab);
  document.body.classList.toggle('show-score',!!(VIEWS.jp||VIEWS.gtab||VIEWS.utab));
  document.querySelectorAll('#views button[data-v]').forEach(b=>b.classList.toggle('on',!!VIEWS[b.dataset.v]));
+ document.getElementById('insw').style.display=VIEWS.staff?'':'none';
  document.getElementById('goctw').style.display=VIEWS.gtab?'':'none';
  document.getElementById('uoctw').style.display=VIEWS.utab?'':'none';
  if(rerender)render();
@@ -2166,6 +2184,8 @@ document.querySelectorAll('#views button[data-v]').forEach(b=>b.onclick=()=>{
  if(EDIT_MODE&&!VIEWS.jp&&!VIEWS.staff)VIEWS[k==='staff'?'staff':'jp']=true;
  syncViews(true);if(TWO)goPage(PAGE);if(EDIT_MODE){syncPop();ensureVisible()}
 });
+{const a=document.getElementById('insSel'),b=document.getElementById('insOct');a.value=INS;b.value=String(INS_OCT);
+ a.onchange=b.onchange=()=>{INS=a.value;INS_OCT=+b.value;try{localStorage.setItem('staffIns',INS);localStorage.setItem('staffInsOct',INS_OCT)}catch(e){}renderStaff();if(TWO)goPage(PAGE)}}
 {const gs=document.getElementById('goct'),us=document.getElementById('uoct');
  gs.value=GOCT;us.value=UOCT;
  gs.onchange=()=>{GOCT=gs.value;try{localStorage.setItem('guitarOct',GOCT)}catch(e){}render()};
